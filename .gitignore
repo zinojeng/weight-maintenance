@@ -1,0 +1,10 @@
+
+# Local research inputs, sessions and secrets
+.research-local/
+.env
+.env.*
+原始PDF/
+.metadata_cache/
+research-workflow
+*gemini.md
+.DS_Store
