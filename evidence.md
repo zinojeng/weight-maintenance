@@ -67,6 +67,10 @@ Horn 等分析導入期減重 ≥10% 且分派停藥的 308 人。有 266 人實
 
 **如何對照正文與研究方案。** 378 人隨機，372 人接受至少一劑分派治療，主要分析表中三組有效分母為 138、142、90。最終報告的主要終點為第 0→112 週的體重百分比變化，原設計中的平台亞組保留減重比例經修訂後成為關鍵次要終點。Appendix 1 最終修訂案標示 2026 年 1 月 20 日核准，理由包括便於解讀與溝通。統計分析區分主要 modified treatment-regimen 與支持性 efficacy estimand；後者的第 60→112 週體重變化依序是 −0.9%、+6.5%、+14.9%。[附錄 1，protocol amendment (d)、§9.3、SAP](https://ars.els-cdn.com/content/image/1-s2.0-S0140673626006562-mmc1.pdf) · [附錄 2，pp. 9、12–14](https://ars.els-cdn.com/content/image/1-s2.0-S0140673626006562-mmc2.pdf)
 
+**基線 prediabetes 的受試者。** 第 112 週達 HbA1c <5.7% 的比例為 MTD 92.7%、5 mg 84.4%、placebo 51.0%。這是以治療前有 prediabetes 者為分母的事後探索性終點。要研究「復發」，分母應改為曾恢復正常且完成相應追蹤者，不能把所有降低用藥強度者合稱為同一復發率。[主文 Results、附錄 2 Figure S9D](https://doi.org/10.1016/S0140-6736%2826%2900656-2)
+
+**體組成與能量消耗。** 會議發表的預先指定 MAINTAIN DXA 子研究有 104 人具可評估掃描（MTD 47、5 mg 39、placebo 18）。持續 MTD 保留了大部分體脂改善，5 mg 在總脂肪及內臟脂肪方面也保留較多收益。掃描在基線、分派時及追蹤終點或救援／退出時進行；這類資料可評估身體組成，無法判定停藥後最初數週是否因能量消耗下降而復胖。[Heymsfield 等，ObesityWeek 2026 會議資料](https://lillyscience.lilly.com/download/2xVjagXj3I0QmCX9UvFXCx)
+
 ## Gemini 初稿中會影響決策的主張
 
 | 原先推論 | 原始資料支持到哪裡 |

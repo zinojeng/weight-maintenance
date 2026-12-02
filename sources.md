@@ -16,16 +16,17 @@
 | `MAINTAIN-appendix2` | 原始 Supplementary appendix 2。pp. 8–9、Table S3/S4、Figures S3/S9/S10/S11。另核閱的完整方案及統計分析計畫在本機研究底稿中。[Appendix 2](https://ars.els-cdn.com/content/image/1-s2.0-S0140673626006562-mmc2.pdf) · [Appendix 1](https://ars.els-cdn.com/content/image/1-s2.0-S0140673626006562-mmc1.pdf) |
 | `SURMOUNT-4-exit-interviews` | Carmichael 等，The Patient，2025。母試驗受試者的質性研究。Table 3 可區分「有提及食慾者」與全部訪談者。[全文](https://pmc.ncbi.nlm.nih.gov/articles/PMC11985590/) |
 | `MAINTAIN-appetite-OW` | Stanford 等，ObesityWeek 2026，Oral-055。原作者簡報，slides 5–8，預先指定的探索性食慾量表，救援後採末次觀察值填補。此為會議資料。[簡報](https://lillyscience.lilly.com/download/4JQ5sWKlDXlg42xda6QGMO) |
+| `MAINTAIN-DXA-OW`、`MAINTAIN-clinical-factors-OW` | ObesityWeek 2026 的原作者會議資料。分別為預先指定 DXA 子研究與維持成功相關因子的事後分析。[DXA](https://lillyscience.lilly.com/download/2xVjagXj3I0QmCX9UvFXCx) · [維持相關因子](https://lillyscience.lilly.com/download/5mUNhGpEatnvSFxyf1JPXW) |
 | `STEP1-extension`、`STEP1-supplement` | Wilding 等，Diabetes, Obesity and Metabolism，2022。主文 Table 2、Figure 2C；附錄 Table S1 原檔為 DOCX，另製 PDF 後解析。[全文](https://pmc.ncbi.nlm.nih.gov/articles/PMC9542252/) · [Table S1 原檔](https://pmc-oa-opendata.s3.amazonaws.com/PMC9542252.1/DOM-24-1553-s002.docx) |
 | `S-LiTE-exercise-followup` | Jensen 等，eClinicalMedicine，2024。Liraglutide 與監督式運動試驗的停治後追蹤。追蹤流失和不同藥物限制外推。[全文](https://pmc.ncbi.nlm.nih.gov/articles/PMC10965408/) |
 | `GLP1-review` | Moiz 等，eClinicalMedicine，2026，PMID 42256676。即提問所附 PII S2589-5370(26)00240-3。Figure 3 提出長期照護構想。[全文](https://pmc.ncbi.nlm.nih.gov/articles/PMC13240724/) |
 | `Ceriello-Italy` | Ceriello 等，The Lancet Regional Health – Europe，2026。全文 Methods、Results 及 limitations。研究以連續兩次以上就診未再開 GLP-1 RA 定義停藥，停藥前人時歸於暴露期。[期刊 DOI](https://doi.org/10.1016/j.lanepe.2026.101881) |
-| `Gasoyan-Cleveland-publisher-text-print`、`Cleveland-supplement`、`Cleveland-IFSO-slides` | Gasoyan 等，eClinicalMedicine，2026。期刊網頁全文及數表的本機列印版、出版社補充 DOCX 的 PDF 列印版、作者 IFSO 會議簡報。Table 2 與 Supplementary Tables S27、S30 區分策略估計、組間差與時間點。研究另於 ObesityWeek 報告。[期刊原文](https://www.sciencedirect.com/science/article/pii/S2589537026005742) · [研究機構公告](https://newsroom.clevelandclinic.org/2026/11/14/cleveland-clinic-study-identifies-best-treatment-strategies-for-weight-loss-after-stopping-glp-1-drugs) |
+| `Gasoyan-Cleveland-publisher-text-print`、`Cleveland-supplement`、`Cleveland-IFSO-slides` | Gasoyan 等，eClinicalMedicine，2026。期刊網頁正文及數表的本機列印版（部分網頁插圖未載入）、出版社補充 DOCX 的 PDF 列印版、作者 IFSO 會議簡報。Table 2 與 Supplementary Tables S27、S30 區分策略估計、組間差與時間點。研究另於 ObesityWeek 報告。[期刊原文](https://www.sciencedirect.com/science/article/pii/S2589537026005742) · [研究機構公告](https://newsroom.clevelandclinic.org/2026/11/14/cleveland-clinic-study-identifies-best-treatment-strategies-for-weight-loss-after-stopping-glp-1-drugs) |
 
 ## 延伸來源
 
-- Rosenstock 等在 SURPASS-1 比較用藥末與 4 週安全性追蹤的 HbA1c、FSG 及體重。族群為 T2D，提供較短停藥時窗的外部證據。[期刊原文](https://dom-pubs.onlinelibrary.wiley.com/doi/full/10.1111/dom.15325)
-- Ravussin 等以人體 phase 1 試驗評估使用 tirzepatide 期間的能量利用，另有動物實驗。本報告僅採人體結果。[作者摘要與 DOI](https://pubmed.ncbi.nlm.nih.gov/40203836/)
+- Rosenstock 等在 SURPASS-1 比較用藥末與 4 週安全性追蹤的 HbA1c、FSG 及體重。族群為 T2D，提供較短停藥時窗的外部證據。本機另存 `SURPASS-1-verified-extract` 數值摘錄，原文可由出版社網站閱讀。[期刊原文](https://dom-pubs.onlinelibrary.wiley.com/doi/full/10.1111/dom.15325)
+- Ravussin 等以人體 phase 1 試驗評估使用 tirzepatide 期間的能量利用，另有動物實驗。本報告僅採 PubMed 作者摘要可核實的人體結果，未取得此篇的全文 PDF。[作者摘要與 DOI](https://pubmed.ncbi.nlm.nih.gov/40203836/)
 - SELECT 的探索性中介分析只用於檢視 Gemini 的因果推論範圍。ADA Obesity Association 的標準用於定位臨床選擇與共同決策。[SELECT 中介分析](https://doi.org/10.1093/eurheartj/ehag524) · [藥物治療標準](https://pmc.ncbi.nlm.nih.gov/articles/PMC12815056/)
 
 ## 如何核對
