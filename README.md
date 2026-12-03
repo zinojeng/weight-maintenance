@@ -2,6 +2,8 @@
 
 **想盡量維持目前的體重、血壓與血糖改善，持續已耐受的 tirzepatide 劑量有最直接的試驗支持。若考慮減少用藥，從每週 10 或 15 mg 降至 5 mg 有隨機試驗依據。** 在 SURMOUNT-MAINTAIN，降至 5 mg 的受試者一年後平均比降量當天重 7.0%，仍比開始治療前輕 16.6%。兩個數字都值得在門診告訴病人。完全停藥時，部分指標在體重尚未回到治療前就已惡化；其中哪些變化源自發炎或能量消耗，現有研究無法定量。[SURMOUNT-MAINTAIN](https://doi.org/10.1016/S0140-6736%2826%2900656-2) · [SURMOUNT-4](https://doi.org/10.1001/jama.2023.24945)
 
+**維持期的三個問題。** 體重回升了多少？原本改善的血糖、血壓或腰圍有沒有變化？病人在意的體能是否維持？EASD SP21 與 COURAGE 分別提供了長期緩解及體組成的資料，也顯示單靠體重無法回答後兩個問題。[SP21 原片時間碼、COURAGE 數據與門診解讀](maintenance-decisions.md)
+
 ![兩試驗隨機分派後一年的平均體重變化及 95% 信賴區間。SURMOUNT-4 持續用藥 −5.5%、停藥 +14.0%。SURMOUNT-MAINTAIN 持續原劑量 −0.2%、降至 5 mg +7.0%、停藥 +15.2%。](figures/maintenance-weight.png)
 
 ## 停藥之後，哪些指標先變？
@@ -23,10 +25,12 @@
 
 | 可能途徑 | 與停藥最相關的證據 | 可支持的解釋 |
 |---|---|---|
-| 直接降糖藥效減弱 | Tirzepatide 同時作用於 GIP 與 GLP-1 receptors。在另一項納入 T2D 的 SURPASS-1 停藥追蹤中，4 週時三個原劑量組的 FSG 平均上升約 20–24 mg/dL，體重也已回升。 | 早期血糖變化符合直接降糖作用消退；食量和體重亦可參與。T2D 的幅度不能直接套用到排除 diabetes 的 SURMOUNT-4。[SURPASS-1 四週停藥分析](https://doi.org/10.1111/dom.15325) |
+| 直接降糖藥效減弱 | Tirzepatide 同時作用於 GIP 與 GLP-1 receptors。在納入 T2D 的 SURPASS-1 停藥追蹤中，第 2 週七點自測血糖的日平均、餐前和餐後平均已上升。至第 4 週，三個原劑量組的 FSG 平均上升 20–24 mg/dL，體重增加 0.7–1.8 kg。 | 早期血糖變化符合直接降糖作用消退；食量和體重亦可參與。T2D 的幅度不能直接套用到排除 diabetes 的 SURMOUNT-4。[SURPASS-1 四週停藥分析](https://doi.org/10.1111/dom.15325) |
 | 食慾與攝取增加 | SURMOUNT-4 的離組訪談中，談到盲性期食慾者，placebo 組 24/28 人、續藥組 3/18 人描述控制變差。另有 SURMOUNT-MAINTAIN 的會議報告，placebo 組的 hedonic hunger 與 food cravings 量表約在撤藥後第 12 週回到治療前水準。 | 食慾回來有病人經驗及量表支持。訪談分母是談到該題的人，量表也不能換算每日增加多少 kcal。[SURMOUNT-4 訪談，Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC11985590/) · [ObesityWeek 2026 原作者簡報，slides 5–8](https://lillyscience.lilly.com/download/4JQ5sWKlDXlg42xda6QGMO) |
 | 能量消耗下降 | 較輕的身體通常需要較少能量。「適應性產熱下降」則指校正體重與體組成後，消耗仍低於預期。人體代謝室研究在使用 tirzepatide 期間觀察到食慾與測試餐攝取下降，未觀察到相較對照組有可辨識的額外 metabolic adaptation。 | 減重後較低的能量需求，加上停藥後食量增加，可以共同促成復胖。兩個維持期 RCT 均無停藥前後連續間接熱量測定可證明「停藥使基礎代謝急降」。[Ravussin 等，人類 phase 1 研究](https://pubmed.ncbi.nlm.nih.gov/40203836/) |
 | 發炎、血壓與血管作用 | SURMOUNT-4 主報告與停藥分層分析未提供可檢驗此機轉的連續 hsCRP 資料。另一個藥物 semaglutide 的 STEP 1 延伸追蹤有測 CRP，治療前、停藥時、一年後的幾何平均依序為 2.95、1.28、1.83 mg/L；停藥時也結束了試驗的結構化生活介入。 | CRP 可部分回升且一年時仍低於基線。這支持發炎標記隨停藥後歷程改變；無法證明發炎先於體重、引起早期血壓或血糖變化，也無法拆開體脂、攝取與直接藥效的貢獻。[STEP 1 extension，Table 2、Figure 2C](https://pmc.ncbi.nlm.nih.gov/articles/PMC9542252/) |
+
+**停藥後有體脂回升時，發炎指標仍可低於治療前。** EASD 2026 的 BELIEVE 撤藥報告量到，停藥 24 週後各組已有部分脂肪回升，hsCRP 仍較治療前低逾 35%。ADA 2026 的 tirzepatide 小型追蹤則觀察到，13 人停藥四個月後，先前減重與 insulin sensitivity 改善各回吐 42%。兩者都無法判定發炎是否先於早期的血壓或血糖變化。[BELIEVE 摘要與原始圖表](https://www.lilly.com/hcp/congresses/easd-2026/believe-study-extension) · [ADA 1676-P](https://doi.org/10.2337/db26-1676-P)
 
 血壓曲線同時容許幾個解釋，包括體重與飲食改變、腎臟鈉與體液調節、降壓藥調整。腰圍也只是腹部脂肪的替代量測。若要判別因果順序，研究需在撤藥前後同步密集測量體重、實際攝取、體組成、能量消耗、血壓、血糖與發炎標記，記錄伴隨用藥，並預先規劃中介分析。現有證據最能支持的臨床作法，是及早看血壓、血糖與食慾，無須等體重全部回升。[SURMOUNT-4 停藥分析，Discussion、Limitations](https://pmc.ncbi.nlm.nih.gov/articles/PMC12645400/)
 
@@ -49,6 +53,8 @@ SURMOUNT-MAINTAIN 納入 441 人進入 60 週開放導入期，378 人在符合�
 
 **誰可能較適合降量？** 一項 ObesityWeek 2026 事後分析把「維持者」定義為保住至少 75% 原減重量。前 60 週減重較多者較常達標；5 mg 組中，前 8 週反應較大也與達標相關。這些關聯尚未經外部驗證，而且原減重量本身就是維持比例的分母。用在門診時，可將個人先前的反應納入討論，降量後仍需實際追蹤。[Thethi 等，會議簡報](https://lillyscience.lilly.com/download/5mUNhGpEatnvSFxyf1JPXW)
 
+**若難以繼續打針，改口服也有隨機試驗。** ATTAIN-MAINTAIN 中，原用 tirzepatide 且已達平台者，一年後平均保留的原減重量為改用 orforglipron 74.7%、改用 placebo 49.2%。另一個原用 semaglutide 的 cohort 分別為 79.3% 與 37.6%。兩組 cohort 均未設持續原針劑的對照。可依病人想解決的是注射負擔、耐受度或體重回升，分別討論口服接續、降至 5 mg 或持續原劑量。[ATTAIN-MAINTAIN 原著](https://www.nature.com/articles/s41591-026-04386-7) · [ADA 討論時間碼與 EASD 換藥資料](conference-2026.md)
+
 ## 把結果用在維持期門診
 
 | 討論時點 | 可以怎麼做 | 決策依據 |
@@ -68,4 +74,4 @@ SURMOUNT-MAINTAIN 納入 441 人進入 60 週開放導入期，378 人在符合�
 
 使用者提供的 eClinicalMedicine 網址則是 Moiz 等於 **2026 年 5 月 28 日**線上發表、6 月收錄的敘述性綜論，整理停藥後的生理、行為與照護因素。上述兩篇 11 月原始研究各有自己的 DOI。[Moiz 等，Weight maintenance after discontinuation of GLP-1 therapies](https://pmc.ncbi.nlm.nih.gov/articles/PMC13240724/)
 
-**查閱研究底稿。** 可查各參數的時間、單位、估計方法，及 Gemini 初稿中影響臨床判讀的校正。公開專案保存分析與來源定位；PDF 與 LlamaParse 全文保存在研究電腦的「原始PDF」目錄。[證據表與主張核對](evidence.md) · [全文與來源清單](sources.md) · [Claude Code 交叉審查流程](workflow/README.md)
+**查閱研究底稿。** 可查各參數的時間、單位、估計方法，及 Gemini 初稿中影響臨床判讀的校正。公開專案保存分析與來源定位；PDF 與 LlamaParse 全文保存在研究電腦的「原始PDF」目錄。[ADA／EASD 2026 講次與四篇全文](conference-2026.md) · [證據表與主張核對](evidence.md) · [全文與來源清單](sources.md) · [Claude Code 交叉審查流程](workflow/README.md)

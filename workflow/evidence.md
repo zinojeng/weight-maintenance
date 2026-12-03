@@ -8,3 +8,5 @@
 4. 將結果寫入 .research-local/sessions/evidence/review.md，並在同目錄保存 evidence.csv、checkpoint.md 與 exchange_log.jsonl。記下實際送達、收到的 ACK、尚待查證處。Codex 負責裁定和發布。需要獨立核驗特定圖表時可使用 wt-maint-source-verifier。Codex 統籌全文取得與 LlamaParse 轉檔，角色可直接讀取共享來源。
 
 主要來源為 [SURMOUNT-4](https://doi.org/10.1001/jama.2023.24945) 與 [withdrawal post hoc analysis](https://doi.org/10.1001/jamainternmed.2025.6112)。
+
+在會議增補中，從 SP21 實際錄影核對講者、時間碼及引用的 DiRECT、Look AHEAD 資料。以 SURPASS-1、BELIEVE、SELECT 與人體代謝室試驗檢驗停藥後血糖、發炎及能量消耗的時間順序。
