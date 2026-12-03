@@ -83,4 +83,6 @@ Horn 等分析導入期減重 ≥10% 且分派停藥的 308 人。有 266 人實
 | 停藥後 risk 翻倍，證明直接血管抗發炎保護消失 | HR 2.03 是義大利無既往 CVD 的 T2D 族群的觀察性複合終點。停藥原因與未測量衰弱等可影響結果。SELECT 的 semaglutide 用藥期中介分析也無法識別 tirzepatide 停藥的致病路徑。[Ceriello 等](https://doi.org/10.1016/j.lanepe.2026.101881) · [SELECT 中介分析](https://doi.org/10.1093/eurheartj/ehag524) |
 | 每個人可依同一個血壓、HbA1c 或腰圍升幅恢復原劑量 | 研究提供的是組平均及試驗專用救援規則。門診需結合原有共病、既定治療目標、重測趨勢與本人偏好。[藥物治療標準](https://pmc.ncbi.nlm.nih.gov/articles/PMC12815056/) |
 
+停藥兩週與四週的 T2D 血糖資料、校正體組成後的能量消耗、SELECT 的 hsCRP 中介估計，以及 EASD 的撤藥後 DXA／hsCRP 追蹤，可對照[會議與全文查核表](conference-2026.md)。
+
 [返回維持期臨床分析](README.md)

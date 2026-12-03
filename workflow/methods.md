@@ -8,3 +8,5 @@
 4. 將結果寫入 .research-local/sessions/methods/review.md，並在同目錄保存 evidence.csv、checkpoint.md 與 exchange_log.jsonl。記下實際送達、收到的 ACK、尚待查證處。Codex 負責裁定和發布。需要獨立核驗估計量時可使用 wt-maint-source-verifier。Codex 統籌全文取得與 LlamaParse 轉檔，角色可直接讀取共享來源。
 
 主要來源為 [SURMOUNT-MAINTAIN](https://doi.org/10.1016/S0140-6736(26)00656-2)。
+
+在會議增補中，核對 SURMOUNT-MAINTAIN、ATTAIN-MAINTAIN、OCTANE 與 SO 058 的藥物、分母與追蹤時點，另核驗 COURAGE 在起始分派的療程序列與第 26→52 週 DXA 分母。兩個角色均可對照專案內的 conference-2026.md 和 maintenance-decisions.md，再回到原始資料。
