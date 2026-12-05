@@ -7,6 +7,7 @@ from engine import (Slide, P, B, MX, CW, TOP, BAND_Y, badge, chip, chips_row, ba
 TITLE = '減重達標之後'
 SUBTITLE = 'GLP-1／GIP 治療時代的體重維持與代謝健康管理'
 EN_TITLE = 'Beyond Weight Loss: Maintaining Weight and Metabolic Health in the Incretin Era'
+TAGLINE = '給內分泌與糖尿病照護團隊｜40 分鐘｜證據整理至 2026 年 12 月，含 ADA、EASD、ENDO 2026'
 
 SEC0 = '開場'
 SEC1 = '一｜目標與復胖的原因'
@@ -65,8 +66,7 @@ def build_deck():
     s.text(MX, 158, 600, 24, '肥胖照護 · 體重維持期', size=14, color='tealL', bold=True)
     s.text(MX, 300, 600, 90, SUBTITLE, size=24, color='white', lh=33)
     s.text(MX, 404, 600, 56, EN_TITLE, size=14.5, color='mut', lh=21)
-    s.text(MX, 612, 1100, 24, '給內分泌與糖尿病照護團隊｜40 分鐘｜證據整理至 2026 年 12 月，含 ADA、EASD、ENDO 2026',
-           size=12.5, color='mut')
+    s.text(MX, 612, 1100, 24, TAGLINE, size=12.5, color='mut')
     # 主視覺：減重後的三條路
     s.line(700, 210, 900, 440, color='white', w=5)
     s.line(900, 440, 1130, 452, color='tealL', w=5)

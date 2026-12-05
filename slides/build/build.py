@@ -1,6 +1,7 @@
-"""產生簡報三件組：PowerPoint、HTML、講稿 Markdown。
+"""產生簡報三件組（PowerPoint、HTML、講稿 Markdown）與網站的首頁、講稿頁。
 
 用法：python3 slides/build/build.py
+部署網站：sh slides/build/deploy.sh（Cloudflare Pages，直接上傳；不會重建，先跑上面那一行）
 需要：python-pptx、lxml
 
 環境變數（選用）：
@@ -14,10 +15,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from deck import build_deck, TITLE, SUBTITLE, EN_TITLE  # noqa: E402
+from deck import build_deck, TITLE, SUBTITLE, EN_TITLE, TAGLINE  # noqa: E402
 from engine import check  # noqa: E402
 from out_html import build_html  # noqa: E402
 from out_pptx import build_pptx  # noqa: E402
+from out_site import build_index, build_notes  # noqa: E402
 
 OUT = os.environ.get('WM_OUT') or os.path.dirname(HERE)
 NAME = 'weight-maintenance-talk'
@@ -53,6 +55,8 @@ def main():
     build_pptx(deck, os.path.join(OUT, NAME + '.pptx'), TITLE, SUBTITLE)
     build_html(deck, os.path.join(OUT, NAME + '.html'), TITLE, SUBTITLE)
     write_script(deck, os.path.join(OUT, 'speaker-notes.md'))
+    build_index(deck, os.path.join(OUT, 'index.html'), TITLE, SUBTITLE, EN_TITLE, TAGLINE)
+    build_notes(deck, os.path.join(OUT, 'notes.html'), TITLE, SUBTITLE)
     total = sum(s.mins for s in deck)
     print(f'{len(deck)} 張投影片，預估 {total:.1f} 分鐘 → {OUT}')
 
