@@ -6,6 +6,8 @@
 
 如果病人達標後想停打針，或仍在變瘦卻已吃不下，維持策略會有什麼不同？ENDO 2026 的 W. Timothy Garvey 在同一場講座比較口服接續與 tirzepatide 降量，並以減重過度的病例討論何時重新評估治療。[ENDO MTP27 講座整理、原片時間碼與試驗對照](endo-2026-mtp27.md)
 
+ADA 與 EASD 2026 另有兩段可接著看：ADA 4763 談食慾低到無法吃夠時如何評估劑量，EASD DNSG 談如何依胃腸道症狀調整飲食。若已經停藥，ADA 海報還提供六個月的 BMI、血壓與血糖變化。[兩場原片時間碼與營養證據](conference-2026.md#nutrition-and-discontinuation) · [三項中斷治療研究的時間起點](conference-2026.md#discontinuation-cohorts)
+
 ![兩試驗隨機分派後一年的平均體重變化及 95% 信賴區間。SURMOUNT-4 持續用藥 −5.5%、停藥 +14.0%。SURMOUNT-MAINTAIN 持續原劑量 −0.2%、降至 5 mg +7.0%、停藥 +15.2%。](figures/maintenance-weight.png)
 
 ## 停藥之後，哪些指標先變？

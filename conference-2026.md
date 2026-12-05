@@ -38,6 +38,32 @@ ENDO 2026 的 MTP27 從臨床病例切入。同樣是減重達標，希望少打
 
 **能從亞洲臨床資料看出復胖的組成嗎？** 10 月 2 日的 *Understanding and preventing weight regain after weight loss*（session 47785），Soo Lim 在本機原場錄影 **05:45** 交代韓國 semaglutide 世代設計，**06:45** 展示停藥前後的體重軌跡。**07:15** 的投影片顯示，停藥後兩個月增加的重量有 82.8% 為脂肪量。該頁標示為未發表分析，且未列有成對體組成量測的分母。它提示應關心復胖的組成，但不足以估計一般患者的脂肪回升比例。Karine Clément 在同場 **22:30** 回顧的是既有 SURMOUNT-4 資料。[EASD 原場錄影](https://library.virtual-meeting.org/1/library/session/6128) · [EASD 原議程](https://virtualcongress.easd.org/pag/session/47785)
 
+<a id="nutrition-and-discontinuation"></a>
+
+## 吃不下而想停藥時，ADA 與 EASD 怎麼談？
+
+ENDO MTP27 有一位體重與血糖都改善、攝取和體力卻持續下降的病人。ADA 2026 的 Louis Aronne 和 EASD 2026 的 Diet and Nutrition Study Group（DNSG）談到同一個臨床問題。先問病人「昨天實際吃了什麼？是哪個症狀讓你少吃一餐？最近起身、走路的力氣怎樣？」這些答案有助於區分胃腸道副作用、食慾抑制過強，以及肌力或功能下降，再和病人討論飲食、運動與劑量。[ENDO 教學病例，35:29](endo-2026-mtp27.md) · [ADA 肥胖藥物指引 §§2.18–2.20](https://doi.org/10.1136/bmjdrc-2025-005729)
+
+| 場次與原片時間 | 講者實際談了什麼 | 對維持期的意義 |
+|---|---|---|
+| **ADA 4763**，6 月 7 日。投影片 64 在 **01:04:44** 出現，發言 **01:05:03–01:06:22** | Aronne 提醒，有些人食慾低到無法吃夠，此時應重新評估劑量。正式指引把減重活躍期定期評估營養攝取、留意蛋白質及微量營養素不足列為 **Grade E**（§2.19）；足夠蛋白質與肌力訓練以減少肌肉流失各為 **Grade A**（§2.20）。 | 達標後若還在快速消瘦，追問每日實際攝取和體力，能提供調整治療的理由。這段沒有驗證特定減量幅度。[ADA 官方回放](https://professionaleducation.diabetes.org/ProductInfo/SOCinObesity) · [指引原文](https://doi.org/10.1136/bmjdrc-2025-005729) |
+| **EASD DNSG 48053**，10 月 2 日。**42:00** 見 Jeffrey Mechanick 講題，**54:00–54:45** 見飲食處理 | Mechanick 以噁心、嘔吐、腹瀉及便祕分列建議。原片中他先談辨識漏餐與進食模式，再談少量多餐、避開使症狀惡化的高脂食物，並與營養師合作。 | 能指出哪個症狀、哪一餐最難進食，才談得上改善耐受性。這些是處理症狀的建議，講座沒有估計照做可將停藥率降低多少。[Mechanick 分講議程](https://virtualcongress.easd.org/pag/presentation/271831) |
+| **同場 57:00、01:01:30、01:15:00**，Laura Chiavaroli | 她檢視的系統性回顧收錄 16 項隨機試驗、7,096 人。多數試驗把飲食或生活指導作為背景介入，很難分離「同一藥物上再加某種飲食」的效果。片末報告的是 DNSG 正在制定的指引及仍待研究的問題。 | 可討論如何吃得下、如何維持肌力。目前這組研究無法指定一種飲食，保證降用或停用 tirzepatide 後維持多少體重。[Chiavaroli 分講議程](https://virtualcongress.easd.org/pag/presentation/271832) · [de Paulo 等，系統性回顧全文](https://pmc.ncbi.nlm.nih.gov/articles/PMC13244000/) |
+
+**如果希望靠運動多維持一部分成果，哪個試驗量到了停藥後的體重？** S-LiTE 先以低熱量飲食減重，再隨機分派維持治療一年。第 52 週同時結束試驗藥物與監督式運動，之後一年，先前單用 liraglutide 組平均回升 **9.6 kg**，先前合併監督式運動組 **7.1 kg**，先前僅接受監督式運動組 **3.6 kg**。全程第 0–104 週的合併組與單藥組體重變化差為 −5.1 kg（95% CI −10.0 至 −0.2），未通過預設的多重比較校正。109 人回來接受停治後評估，約占完成治療者的 66%。這支持在用藥期就討論能持續的運動計畫，但個人在停藥後才開始運動的效果，以及停用 tirzepatide 後能保留多少，仍須另行研究。[S-LiTE 停治後追蹤，Figure 3 與 Table S4](https://pmc.ncbi.nlm.nih.gov/articles/PMC10965408/)
+
+<a id="discontinuation-cohorts"></a>
+
+## 研究說的「停藥」，從哪一天算起？
+
+| 研究與時間起點 | 原始結果 | 讀數字時要注意什麼 |
+|---|---|---|
+| **ADA 1706-P**。18,187 位 T2D 成人從開始 GLP-1 治療算起，治療前 BMI ≥25 kg/m²、HbA1c ≥7%。以連續至少 60 天無供藥定義中斷。 | 一年內 8,551 人（47.0%）中斷。從起始處方算約一年，BMI 減少至少 5% 的比例，中斷者與持續者分別為 **33.0% 與 55.0%**；HbA1c <7% 為 **31.2% 與 60.9%**。HbA1c 達標的調整後風險比為 0.53（95% CI 0.51–0.55）。 | 這是有前後量測者的**達標機率**。無法從這個分母估算已達標者停藥後復胖的比例，也無法得知個人為何中斷。[Fonseca 等，ADA 會議摘要](https://doi.org/10.2337/db26-1706-P) |
+| **ADA 2602-P**。20,112 位使用 incretin-based anti-obesity medication 的成人，以供藥結束作為停藥點，分析理賠與健康評估資料。 | 停藥後六個月，平均 BMI 增 **1.62 kg/m²**、SBP 增 **1.26 mmHg**、血糖增 **7.4 mg/dL**。 | 這是未調整的描述性平均，各指標可有不同的量測人群。摘要只稱血糖為 BGL，未交代空腹狀態。沒有連續 hsCRP、能量消耗或隨機續藥對照可判定上升機轉。[Khoja 等，ADA 會議摘要](https://doi.org/10.2337/db26-2602-P) |
+| **EASD SO 069，摘要 785**。Franziska Ulrich 的分講討論英國基層 T2D 處方。對應期刊全文列出 6,616 位新使用 injectable semaglutide 或 dulaglutide 者，依開始後 210 天內是否中斷分組。 | 1,980 人（29.9%）早期中斷。以每百人年計，semaglutide 的胃腸道事件率在早期中斷者與持續者分別為 **23.5 與 13.8**，dulaglutide 為 **26.1 與 10.6**。 | 副作用值得在決定停藥前主動詢問。病歷的事件率與實際停藥原因仍有距離；這個 T2D 世代也沒有測試肥胖患者達標後減量。數字取自完整論文。[EASD 785 議程](https://virtualcongress.easd.org/pag/presentation/269679) · [Ulrich 等，全文 Methods 與 Safety analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC13262276/) |
+
+對同一位病人，**困難出在達標以前，還是調藥以後**，會改變應該採用的證據。開始用藥就吃不下，可從攝取、症狀與劑量評估著手。已經達標、正在衡量是否降量，可用 SURMOUNT-MAINTAIN 說明每週 5 mg 的隨機結果。已經停藥且血壓或血糖開始上升，可用撤藥研究的時序規劃追蹤，並同步檢視當前治療；供藥紀錄本身無法解釋發炎、食量與藥效消退各占多少。[降量試驗](https://doi.org/10.1016/S0140-6736%2826%2900656-2) · [SURMOUNT-4 停藥後逐項量測](evidence.md)
+
 ## 新增全文如何改變機轉判讀？
 
 | 全文與定位 | 原文所見 | 門診可如何解讀 |

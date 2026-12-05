@@ -36,6 +36,9 @@
 
 | 本機 PDF 或錄影定位 | 證據來源 |
 |---|---|
+| ADA 4763 與 1706-P、2602-P | 4763 以本機逐字字幕及原場第 64 張擷取畫面定位 Aronne 的營養段落，再以正式指引 §§2.19–2.20 確認證據等級。兩份海報另依期刊與出版社登錄的完整摘要，核對研究起點、中斷定義與單位。[ADA 錄影](https://professionaleducation.diabetes.org/ProductInfo/SOCinObesity) · [1706-P](https://doi.org/10.2337/db26-1706-P) · [2602-P](https://doi.org/10.2337/db26-2602-P) |
+| EASD DNSG 48053、`EASD-DNSG-nutrition-review` | 原片 **1:27:54**，保存在 My Passport 的 EASD2026／2026-10-02／48053 場次目錄。以講者畫面、投影片與原聲核對 Mechanick 及 Chiavaroli 兩段。de Paulo 等 16 頁期刊 PDF 用於確認回顧納入人數、飲食背景介入與證據缺口。[EASD 議程](https://virtualcongress.easd.org/pag/session/48053) · [期刊全文](https://pmc.ncbi.nlm.nih.gov/articles/PMC13244000/) |
+| EASD SO 069 摘要 785、`EASD-785-UK-primary-care` | 以 47902 場次的逐講議程核對講者與主題。210 天分組方式、胃腸道事件率及人年單位取自 Ulrich 等的 13 頁期刊 PDF，見 Methods 與 Results 的 Safety analysis。[EASD 785](https://virtualcongress.easd.org/pag/presentation/269679) · [期刊全文](https://pmc.ncbi.nlm.nih.gov/articles/PMC13262276/) |
 | ENDO MTP27 原始錄影、校訂逐字稿與投影片 | Garvey 的 *Meet the Professor*，2026-06-15。由 My Passport 原片核對 26:46 口服接續、29:13 降至 5 mg、35:29 減重過度病例，另以 WD_BLACK 的相同逐字稿與投影片索引覆核。[原片定位與講座分析](endo-2026-mtp27.md) · [Endocrine Society 錄影清單](https://www.endocrine.org/-/media/endocrine/files/endo-2026/endo_2026_session_recordings_list-final.pdf) |
 | `STEP5` | ENDO 增補 Garvey 等的 Nature Medicine 期刊 PDF，含附加資料共 23 頁，已用 LlamaParse 轉為逐頁 Markdown。Figure 2a 呈現持續使用 semaglutide 至第 104 週的體重曲線，可與 STEP 1 extension 的撤藥曲線對讀。[STEP 5 期刊全文](https://www.nature.com/articles/s41591-022-02026-4) |
 | ADA 原場錄影 4763、4890 | 以 ADA 本機議程、兩場 SRT 與投影片定位，對照 [ADA 4763](https://events.diabetes.org/live/player/4763)、[ADA 4890](https://events.diabetes.org/live/player/4890)。另核對 [ADA 1676-P 正式摘要](https://doi.org/10.2337/db26-1676-P)。 |
@@ -52,6 +55,8 @@
 本機以 ADA 分場議程、字幕及擷取投影片定位講者內容。EASD 的官方議程快照含 512 筆場次、3,185 筆報告登錄（含同一研究重複登錄），以停藥、減量、換藥、維持與候選試驗名搜尋，再檢視對應原檔。初次增補包含使用者提供的四份全文（75 頁）。依 87 場索引追查 SP21 與其他場次後，再加入對應原著、作者補充資料及會議摘要。用 PDF 實際頁數、逐頁 Markdown 標記與解析完成紀錄核對。截至 12 月 4 日，全庫累計 **35 對 PDF／Markdown、1,033 頁**，其中 COURAGE 的原始附錄含完整 protocol 與統計計畫，共 501 頁。本機清單逐項記錄來源、圖表定位及 SHA-256。[會議時間碼、數據及解讀](conference-2026.md) · [SP21 與 COURAGE 的決策分析](maintenance-decisions.md)
 
 12 月 5 日依 ENDO MTP27 增補 STEP 5，逐頁核對後，全庫累計 **36 對 PDF／Markdown、1,056 頁**。ENDO 場次另以原始錄影、校訂逐字稿、帶時間碼的畫面及官方議程交叉核對。[ENDO 講座整理](endo-2026-mtp27.md)
+
+12 月 6 日增補兩篇 EASD 相關期刊全文，LlamaParse 逐頁核對後，全庫累計 **38 對 PDF／Markdown、1,085 頁**。ADA 1706-P、2602-P 以會議摘要引用，另存於本機資料夾，未計入全文頁數。[ADA 與 EASD 的新增比較](conference-2026.md#nutrition-and-discontinuation)
 
 Wang 等的停用 semaglutide 研究僅取得期刊摘要，人體部分是 28 名女性的單組追蹤。該文另做雌鼠實驗；本回顧將其與 Manzano 的大鼠會議摘要分別引註。Wang 未列入上列本機全文數。[Wang 等，期刊摘要](https://doi.org/10.1111/dom.70571)
 
