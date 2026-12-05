@@ -2,6 +2,8 @@
 
 **代謝變化與時序：** [體重維持與復胖的代謝軌跡](metabolic-trajectories.zh-TW.md) 比較血糖、HbA1c、血壓、血脂、CRP、體組成及能量代謝；含 STEP 1 三時點數值、SURMOUNT-4 復胖分層、SURPASS-1 早期血糖、2026 ESC 減量維持資料，以及演講主題與研究設計。特別區分生理變化、指標反映時間與研究量測時點。
 
+**肌肉量與肌力。** Tirzepatide 降至 5 mg 或停藥後，DXA 與肌力測試各能回答什麼？專文對照 SURMOUNT-MAINTAIN、EMBRAZE、ADA 1676-P、COURAGE、S-LiTE 與實際量測肌力的 T-REx。[降量與停藥後的肌肉變化](muscle-after-incretin.zh-TW.md)
+
 **研究入門與設計比較：** [相近研究設計並排比較（繁體中文）](trials-comparison.zh-TW.md) 將 14 個研究計畫、18 篇報告分為六組，改以「研究為欄、比較項目為列」對照。每組先看試驗骨架、分組時點與關鍵差異，再讀完整結果及限制。[下載依設計分組的 CSV](trials-comparison.zh-TW.csv)
 
 **想盡量維持目前的體重、血壓與血糖改善，持續已耐受的 tirzepatide 劑量有最直接的試驗支持。若考慮減少用藥，從每週 10 或 15 mg 降至 5 mg 有隨機試驗依據。** 在 SURMOUNT-MAINTAIN，降至 5 mg 的受試者一年後平均比降量當天重 7.0%，仍比開始治療前輕 16.6%。兩個數字都值得在門診告訴病人。完全停藥時，部分指標在體重尚未回到治療前就已惡化；其中哪些變化源自發炎或能量消耗，現有研究無法定量。[SURMOUNT-MAINTAIN](https://doi.org/10.1016/S0140-6736%2826%2900656-2) · [SURMOUNT-4](https://doi.org/10.1001/jama.2023.24945)

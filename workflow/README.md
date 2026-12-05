@@ -6,6 +6,8 @@
 
 SURMOUNT-MAINTAIN 的終點修訂、救援與 5 mg 臨床解讀另有專題流程。[試驗設計與臨床兩個 sessions](surmount-maintain.md)
 
+肌肉專題使用一個含三位隊員的原生 Agent Team，並另開獨立 session 覆核肌力研究。[協作方式與證據裁決](muscle-after-incretin.md)
+
 ## 查看本機登錄狀態
 
 請在該電腦的專案根目錄執行。若 Claude 要求首次工作區信任，需先在本機開啟互動式 Claude Code 並接受原生提示，之後才能登錄 background sessions。第一行開啟即時面板，第二行也能列出已結束的 sessions。
