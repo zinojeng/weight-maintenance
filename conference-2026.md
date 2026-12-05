@@ -4,6 +4,8 @@
 
 SP21 的實際演講安排、DiRECT 緩解分母與 COURAGE 停用 semaglutide 後的 DXA 結果，另見[體重維持期的決策分析](maintenance-decisions.md)。
 
+ENDO 2026 的 MTP27 從臨床病例切入。同樣是減重達標，希望少打針、因副作用想停藥，以及攝取不足又持續消瘦，是三個不同的治療問題。[Garvey 講座時間碼、降量與口服接續的隨機試驗](endo-2026-mtp27.md)
+
 ## ADA 2026｜從達標後續藥，到換成口服藥
 
 6 月 7 日 New Orleans 的 **Standards of Care in Overweight and Obesity: 2026 Updates**，Louis Aronne 在錄影 **01:02:30–01:04:07** 解釋達標後的劑量選擇。可對照正式指引 §2.16（BMJ 共刊版 p.19）：達標後繼續肥胖藥物以維持健康效益，以及按療效、健康收益與耐受性個別化維持劑量，兩項均為 **Grade A**。會後問答 **01:16:22–01:17:28** 談從針劑轉口服 orforglipron，**01:17:28–01:17:58** 談 tirzepatide 從每週 10 或 15 mg 降到 5 mg。這兩項試驗的結果已在 5 月 ECO 發表；ADA 錄影呈現的是臨床解讀。[ADA 官方錄影](https://professionaleducation.diabetes.org/ProductInfo/SOCinObesity) · [指引 §2.16](https://doi.org/10.1136/bmjdrc-2025-005729) · [ECO 發表紀錄](https://investor.lilly.com/news-releases/news-release-details/lillys-foundayo-and-lower-dose-zepbound-helped-people-maintain)
