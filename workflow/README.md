@@ -2,6 +2,8 @@
 
 本研究由 Codex 定題、檢查原始文獻、裁定差異與整合結論。工作流程為兩個獨立 Claude Code background sessions 準備了角色指令。啟動後，兩個角色分工讀取試驗，再透過原生跨 session 訊息討論有爭議的詮釋。每個 session 均可按需要呼叫專案內的 wt-maint-source-verifier，完成一個有明確範圍的表格或圖形核對。
 
+針對主文的訪視時序、隨機組間比較與人體機轉，另有一組研究角色與啟動指令。[代謝軌跡專題工作流程](metabolic-trajectories.md)
+
 ## 查看本機登錄狀態
 
 請在該電腦的專案根目錄執行。若 Claude 要求首次工作區信任，需先在本機開啟互動式 Claude Code 並接受原生提示，之後才能登錄 background sessions。第一行開啟即時面板，第二行也能列出已結束的 sessions。
