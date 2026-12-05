@@ -27,6 +27,20 @@
 | `Ceriello-Italy` | Ceriello 等，The Lancet Regional Health – Europe，2026。全文 Methods、Results 及 limitations。研究以連續兩次以上就診未再開 GLP-1 RA 定義停藥，停藥前人時歸於暴露期。[期刊 DOI](https://doi.org/10.1016/j.lanepe.2026.101881) |
 | `Gasoyan-Cleveland-publisher-text-print`、`Cleveland-supplement`、`Cleveland-IFSO-slides` | Gasoyan 等，eClinicalMedicine，2026。期刊網頁正文及數表的本機列印版（部分網頁插圖未載入）、出版社補充 DOCX 的 PDF 列印版、作者 IFSO 會議簡報。Table 2 與 Supplementary Tables S27、S30 區分策略估計、組間差與時間點。研究另於 ObesityWeek 報告。[期刊原文](https://www.sciencedirect.com/science/article/pii/S2589537026005742) · [研究機構公告](https://newsroom.clevelandclinic.org/2026/11/14/cleveland-clinic-study-identifies-best-treatment-strategies-for-weight-loss-after-stopping-glp-1-drugs) |
 
+## 肌肉、功能與阻力訓練專題來源
+
+| 本機檔名主幹 | 原始資料與定位 |
+|---|---|
+| `SURMOUNT-1-DXA` | Look 等，治療期間體組成，Figure 1 與 Results 的 74%／26%。[全文](https://pmc.ncbi.nlm.nih.gov/articles/PMC11965027/) |
+| `EMBRAZE` | 第 24 週同時停用 tirzepatide 與 apitegromab／placebo，第 32 週 DXA 與客觀功能。Figure 2B、Extended Data Table 2。[期刊全文](https://doi.org/10.1038/s41591-026-04440-4) |
+| `Wong-reduced-frequency` | 混合用藥病例系列，延長間隔後的 BIA 與追蹤選擇，Figures 1、3。[全文](https://pmc.ncbi.nlm.nih.gov/articles/PMC13250739/) |
+| `Green-tirzepatide-resistance` | T-REx，Nature Medicine。Table 1、Figures 3–4、Extended Data 的組間估計與客觀肌力。[期刊全文](https://doi.org/10.1038/s41591-026-04752-5) |
+| `S-LiTE-supplement` | 作者原始 DOCX，保留原檔、轉製 PDF 後解析。Figure S3A、Table S8 分別標示 lean mass 和 total fat-free mass。[作者附錄](https://pmc-oa-opendata.s3.amazonaws.com/PMC10965408.1/mmc1.docx) |
+| `S-LiTE-physical-fitness` | 隨機日至第 52 週的階梯、心肺適能與膝伸肌力測試，Table 2。[體適能全文](https://pmc.ncbi.nlm.nih.gov/articles/PMC13388483/) |
+| `EWGSOP2` | 歐洲工作小組對肌力、肌肉數量與身體表現的共識，Tables 1–3。[全文](https://pmc.ncbi.nlm.nih.gov/articles/PMC6322506/) |
+
+七份新增 PDF 共 113 頁，均有逐頁 LlamaParse Markdown。ADA 1676-P 另以原作者會議摘要引用。[ADA 摘要](https://doi.org/10.2337/db26-1676-P) · [肌肉專題](muscle-after-incretin.zh-TW.md)
+
 ## 12 月 4 日補入的四份全文
 
 | 使用者檔名主幹 | 期刊版本、頁數與定位 |
