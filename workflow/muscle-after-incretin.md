@@ -38,5 +38,7 @@ claude --bg --name muscle-strength-external --model claude-fable-5-2 \
 
 ## 這一輪如何裁決
 
+- **SURMOUNT-MAINTAIN 的分母。** comparator 用 COURAGE 及 EMBRAZE 的反例詢問 tzp-direct，能否從維持期 FM:LM 的變動判定瘦體組織方向。tzp-direct 逐圖回覆，列出總體組成與 VFM 的不同分母、5 mg 對 placebo 的 CI，並指出 protocol 有獨立 lean mass 終點、該會議圖未列出結果。Codex 回讀第 7–10 張原圖，採用比值的絕對變化。[DXA 原圖](https://lillyscience.lilly.com/download/2xVjagXj3I0QmCX9UvFXCx)
+- **停藥後真的測過肌力嗎？** 外部 reviewer 與 team lead 依 EMBRAZE Figure 2B、Extended Data Table 2 修正早先「沒有客觀撤藥追蹤」的判斷。這項 phase 2 試驗確實量了兩組停藥八週後的慣用手最大出力和坐站次數；組間分派是先前有無加用 apitegromab，沒有隨機比較停藥與續藥。[EMBRAZE](https://doi.org/10.1038/s41591-026-04440-4)
 - **T-REx 的劑量與肌力。** 外部 session 向 team lead 質疑把 40 週阻力訓練結果外推到停藥期的說法。雙方同意試驗的隨機介入為訓練，耐受性調整劑量不能構成降量試驗。Codex 回查 Table 1 的絕對最大負重，以正文和 Extended Data Table 4 的 97.5% 區間呈現共同主要終點，並向讀者指出摘要標成 95%。[T-REx](https://doi.org/10.1038/s41591-026-04752-5)
 - **S-LiTE 的功能追蹤。** 第 0 週是飲食減重完、隨機分派的那一天。第 52 週結束研究治療，第 104 週的 Table S8 以隨機日為基準。把 FFM 的正值直接解讀為停藥期間的骨骼肌增量，會同時改變組織和時間的定義。另一篇體適能分析的客觀測試到第 52 週，兩篇需各自定位。[停治追蹤](https://pmc.ncbi.nlm.nih.gov/articles/PMC10965408/) · [體適能次分析](https://pmc.ncbi.nlm.nih.gov/articles/PMC13388483/)
