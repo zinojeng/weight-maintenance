@@ -4,6 +4,8 @@
 
 **維持期的三個問題。** 體重回升了多少？原本改善的血糖、血壓或腰圍有沒有變化？病人在意的體能是否維持？EASD SP21 與 COURAGE 分別提供了長期緩解及體組成的資料，也顯示單靠體重無法回答後兩個問題。[SP21 原片時間碼、COURAGE 數據與門診解讀](maintenance-decisions.md)
 
+如果病人達標後想停打針，或仍在變瘦卻已吃不下，維持策略會有什麼不同？ENDO 2026 的 W. Timothy Garvey 在同一場講座比較口服接續與 tirzepatide 降量，並以減重過度的病例討論何時重新評估治療。[ENDO MTP27 講座整理、原片時間碼與試驗對照](endo-2026-mtp27.md)
+
 ![兩試驗隨機分派後一年的平均體重變化及 95% 信賴區間。SURMOUNT-4 持續用藥 −5.5%、停藥 +14.0%。SURMOUNT-MAINTAIN 持續原劑量 −0.2%、降至 5 mg +7.0%、停藥 +15.2%。](figures/maintenance-weight.png)
 
 ## 停藥之後，哪些指標先變？
