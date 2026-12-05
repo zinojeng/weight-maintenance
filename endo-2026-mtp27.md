@@ -34,6 +34,8 @@
 
 回到 SURMOUNT-4 的原始問題，MTP27 沒有提供停藥前後密集測量的 hsCRP 或 resting energy expenditure。講座最能補充的是**怎麼發現治療目標正在改變**。降量當天可以一起記下體重、腰圍、血壓，以及適用於該病人的血糖、食慾、攝取和活動功能，再約定哪些改變值得提早回診。這是依講座與試驗整理的門診討論方式。要判斷撤藥後血壓或血糖的上升是否由發炎帶動，仍要回到實際量測的時間點。[SURMOUNT-4 停藥後各項指標與訪視時間](evidence.md) · [ADA、EASD 的機轉資料](conference-2026.md)
 
+同一個病例可接著看 ADA 的 Aronne 談營養監測（01:05:03），以及 EASD 的 Mechanick 談胃腸道症狀（54:00）、Chiavaroli 談飲食與運動的證據（01:01:30）。[ADA／EASD 原片對讀與臨床解讀](conference-2026.md#nutrition-and-discontinuation)
+
 ## 封存定位
 
 | 位置 | 可辨識的資料夾與檔案 |
