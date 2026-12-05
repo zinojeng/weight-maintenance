@@ -4,6 +4,8 @@
 
 針對主文的訪視時序、隨機組間比較與人體機轉，另有一組研究角色與啟動指令。[代謝軌跡專題工作流程](metabolic-trajectories.md)
 
+SURMOUNT-MAINTAIN 的終點修訂、救援與 5 mg 臨床解讀另有專題流程。[試驗設計與臨床兩個 sessions](surmount-maintain.md)
+
 ## 查看本機登錄狀態
 
 請在該電腦的專案根目錄執行。若 Claude 要求首次工作區信任，需先在本機開啟互動式 Claude Code 並接受原生提示，之後才能登錄 background sessions。第一行開啟即時面板，第二行也能列出已結束的 sessions。

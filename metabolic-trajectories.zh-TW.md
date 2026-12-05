@@ -104,6 +104,8 @@ HbA1c 在撤藥後也有轉折。試驗第 52 週時，四組的 HbA1c 都高於
 
 ## 6. 維持期本身值得獨立討論
 
+關於 tirzepatide 的降量選擇、救援如何改變一年估計，以及體重和安全性分母，見 [SURMOUNT-MAINTAIN 試驗詳解](surmount-maintain.zh-TW.md)。
+
 **持續治療的體重平台。** STEP 5 中，semaglutide 組第 52 與 104 週的平均體重變化分別為 −15.6% 和 −15.2%，約第 60 週後進入平台。第 104 週 SBP 較基線下降 5.7 mmHg，placebo 為 1.6 mmHg。這支持平台仍可伴隨健康效益；它不是達標後重新隨機撤藥的研究。[4]
 
 **選擇降量時，可以先看隨機試驗裡各組從同一天起發生了什麼。** SURMOUNT-MAINTAIN 在第 60 週將能耐受 tirzepatide 每週 10 或 15 mg 的參與者分派至原劑量、5 mg 或 placebo。三組隨機分派人數依序為 140、144、94 人，Table S4 的分析人數為 138、142、90 人。下表是隨後 52 週的模型估計，最後一欄為原文的 5 mg 對 placebo 組間差及 95% CI。[SURMOUNT-MAINTAIN，Appendix 2 Table S4，pp.13–14](https://ars.els-cdn.com/content/image/1-s2.0-S0140673626006562-mmc2.pdf)
