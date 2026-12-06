@@ -1,4 +1,5 @@
 """把版面圖元輸出成單一 HTML 簡報檔（不依賴任何外部資源，可離線開啟）。"""
+import base64
 import html
 import json
 
@@ -65,9 +66,19 @@ def r_chev(it):
 
 
 def r_line(it):
-    return (f'<svg class="ln" viewBox="0 0 {W} {H}" aria-hidden="true"><line x1="{it["x1"]}" y1="{it["y1"]}" '
-            f'x2="{it["x2"]}" y2="{it["y2"]}" stroke="{c(it["color"])}" stroke-width="{it["w"]}" '
-            f'stroke-linecap="round"/></svg>')
+    dash = f' stroke-dasharray="{it["w"] * 3:g} {it["w"] * 3:g}"' if it.get('dash') else ''
+    return (f'<svg class="ln" viewBox="0 0 {W} {H}" aria-hidden="true"><line x1="{it["x1"]:.1f}" y1="{it["y1"]:.1f}" '
+            f'x2="{it["x2"]:.1f}" y2="{it["y2"]:.1f}" stroke="{c(it["color"])}" stroke-width="{it["w"]}" '
+            f'stroke-linecap="{"butt" if it.get("dash") else "round"}"{dash}/></svg>')
+
+
+def r_image(it):
+    ext = it['path'].rsplit('.', 1)[-1].lower()
+    mime = 'image/jpeg' if ext in ('jpg', 'jpeg') else 'image/png'
+    with open(it['path'], 'rb') as f:
+        data = base64.b64encode(f.read()).decode('ascii')
+    return (f'<img class="im" style="{box(it)}" alt="{html.escape(it.get("alt", ""), quote=True)}" '
+            f'src="data:{mime};base64,{data}">')
 
 
 def fmt_val(fmt, v):
@@ -152,7 +163,8 @@ def r_table(it):
             f'<tbody>{"".join(trs)}</tbody></table>')
 
 
-RENDER = dict(text=r_text, rect=r_rect, oval=r_oval, chev=r_chev, line=r_line, chart=r_chart, table=r_table)
+RENDER = dict(text=r_text, rect=r_rect, oval=r_oval, chev=r_chev, line=r_line, chart=r_chart, table=r_table,
+              image=r_image)
 
 
 def slide_html(s, n, total):
@@ -204,8 +216,9 @@ html,body{margin:0;height:100%;background:#071d22;color:#13272B;
 .ch .lg{display:flex;gap:26px;justify-content:center;font-size:17.3px;line-height:24px}
 .ch .lg span{position:static;display:inline-flex;align-items:center;gap:8px}
 .ch .lg i{position:static;display:inline-block;width:14px;height:14px;border-radius:3px}
+.im{position:absolute;display:block}
 .tb{border-collapse:collapse;table-layout:fixed}
-.tb th,.tb td{padding:4px 12px;vertical-align:middle;line-height:1.3;font-variant-numeric:tabular-nums}
+.tb th,.tb td{padding:3px 12px;vertical-align:middle;line-height:1.25;font-variant-numeric:tabular-nums}
 .tb td{border-bottom:1px solid #C9D5D6}
 .tb th:first-child{border-top-left-radius:10px}.tb th:last-child{border-top-right-radius:10px}
 

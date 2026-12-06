@@ -15,7 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from deck import build_deck, TITLE, SUBTITLE, EN_TITLE, TAGLINE  # noqa: E402
+from deck import build_deck, TITLE, SUBTITLE, EN_TITLE, TAGLINE, TALK_MIN, CORE_MIN, PACE  # noqa: E402
 from engine import check  # noqa: E402
 from out_html import build_html  # noqa: E402
 from out_pptx import build_pptx  # noqa: E402
@@ -27,12 +27,15 @@ NAME = 'weight-maintenance-talk'
 
 def write_script(deck, path):
     lines = [f'# {TITLE}：{SUBTITLE}', '', f'*{EN_TITLE}*', '',
-             '逐頁講稿。對象為內分泌與糖尿病照護團隊，全長約 40 分鐘。'
-             '數字的起點、分母與原文位置見 [README](../README.md)、[evidence.md](../evidence.md)、[conference-2026.md](../conference-2026.md)、[maintenance-decisions.md](../maintenance-decisions.md)、[endo-2026-mtp27.md](../endo-2026-mtp27.md) 與 [sources.md](../sources.md)。', '']
+             f'逐頁講稿。對象為內分泌與糖尿病專業人員，採學術報告規格，全長約 {TALK_MIN} 分鐘。'
+             '數值的起點、分母與原文位置見 [README](../README.md)、[evidence.md](../evidence.md)、[trials-comparison.zh-TW.md](../trials-comparison.zh-TW.md)、[conference-2026.md](../conference-2026.md)、[maintenance-decisions.md](../maintenance-decisions.md)、[endo-2026-mtp27.md](../endo-2026-mtp27.md) 與 [sources.md](../sources.md)。'
+             '直接引用的原文圖表，出處與授權見 [build/figures/CREDITS.md](build/figures/CREDITS.md)。', '']
     total = sum(s.mins for s in deck)
+    core = sum(s.mins for s in deck if not s.optional)
     n_chars = sum(len(s.notes.replace('\n', '')) for s in deck if s.mins)
-    lines += [f'主講投影片共 {sum(1 for s in deck if s.mins)} 張，預估 {total:.0f} 分鐘，講稿約 {n_chars:,} 字'
-              f'（約每分鐘 {n_chars / total:.0f} 字）。', '']
+    lines += [f'主講投影片共 {sum(1 for s in deck if s.mins)} 張，完整版預估 {total:.0f} 分鐘，講稿約 {n_chars:,} 字；'
+              f'各張時間依講稿字數換算（每分鐘 {PACE} 字）。', '',
+              f'時間較短時，可略過標示「精簡路徑可略過」的 {sum(1 for s in deck if s.optional)} 張，約 {core:.0f} 分鐘。', '']
     cum, sec = 0.0, None
     for i, s in enumerate(deck, 1):
         if s.section != sec:
@@ -40,6 +43,8 @@ def write_script(deck, path):
             lines += [f'## {sec}', '']
         cum += s.mins
         tag = f'約 {s.mins:g} 分鐘，講完累計 {int(cum + 0.5)} 分' if s.mins else '備用／參考'
+        if s.optional:
+            tag += '｜精簡路徑可略過'
         lines += [f'### {i}. {s.title}', '', f'*{tag}*', '']
         lines += [p for para in s.notes.split('\n') if para.strip() for p in (para.strip(), '')]
         if s.source:
@@ -58,7 +63,12 @@ def main():
     build_index(deck, os.path.join(OUT, 'index.html'), TITLE, SUBTITLE, EN_TITLE, TAGLINE)
     build_notes(deck, os.path.join(OUT, 'notes.html'), TITLE, SUBTITLE)
     total = sum(s.mins for s in deck)
-    print(f'{len(deck)} 張投影片，預估 {total:.1f} 分鐘 → {OUT}')
+    core = sum(s.mins for s in deck if not s.optional)
+    if abs(total - TALK_MIN) > 1:
+        print(f'⚠ 完整版 {total:.1f} 分，與 deck.TALK_MIN（{TALK_MIN}）相差超過 1 分鐘')
+    if abs(core - CORE_MIN) > 1:
+        print(f'⚠ 精簡路徑 {core:.1f} 分，與 deck.CORE_MIN（{CORE_MIN}）相差超過 1 分鐘')
+    print(f'{len(deck)} 張投影片：完整版 {total:.1f} 分鐘，精簡路徑 {core:.1f} 分鐘 → {OUT}')
 
 
 if __name__ == '__main__':

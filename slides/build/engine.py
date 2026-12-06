@@ -2,13 +2,17 @@
 再由 out_pptx.py 與 out_html.py 各自輸出。座標單位為 px，畫布 1280 × 720（16:9）。
 字級單位為 pt（HTML 端換算 px = pt × 4/3）。"""
 import math
+import os
 import re
 import unicodedata
+
+from PIL import Image
 
 W, H = 1280, 720
 MX, CW = 56, 1168          # 左右邊界、內容寬度
 TOP = 128                  # 內容區起點
 BAND_Y, BAND_H = 596, 56   # 頁尾重點句
+FIG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'figures')   # 原文圖表（見 figures/CREDITS.md）
 
 PAL = dict(
     ink='13272B', paper='FFFFFF', white='FFFFFF', deep='0E3B43', mist='EEF4F3',
@@ -137,8 +141,17 @@ class Slide:
     def oval(self, x, y, w, h, fill='teal'):
         return self.add(t='oval', x=x, y=y, w=w, h=h, fill=fill)
 
-    def line(self, x1, y1, x2, y2, color='line', w=2):
-        return self.add(t='line', x1=x1, y1=y1, x2=x2, y2=y2, color=color, w=w)
+    def line(self, x1, y1, x2, y2, color='line', w=2, dash=False):
+        return self.add(t='line', x1=x1, y1=y1, x2=x2, y2=y2, color=color, w=w, dash=dash)
+
+    def image(self, x, y, w, h, src, alt=''):
+        """放一張圖（等比例縮放、置中於指定框內）。src 是 figures/ 底下的檔名。"""
+        path = os.path.join(FIG_DIR, src)
+        with Image.open(path) as im:
+            iw, ih = im.size
+        k = min(w / iw, h / ih)
+        dw, dh = iw * k, ih * k
+        return self.add(t='image', x=x + (w - dw) / 2, y=y + (h - dh) / 2, w=dw, h=dh, path=path, alt=alt)
 
     def chev(self, x, y, w, h, fill='line'):
         return self.add(t='chev', x=x, y=y, w=w, h=h, fill=fill)
@@ -266,6 +279,110 @@ def case_panel(s, x, y, w, h, label, name, facts, name_size=23):
     ps = norm_paras([B(f, after=10) for f in facts], 16, 'white', False, 'l', None)
     s.add(t='text', x=x + pad, y=cy, w=w - pad * 2, h=paras_height(ps, w - pad * 2),
           paras=ps, valign='t')
+
+
+def figure(s, x, y, w, h, src, credit, alt='', pad=10):
+    """原文圖表：白底細框＋下方出處與授權標示。回傳圖框底部的 y。"""
+    ch = 20
+    s.rect(x, y, w, h - ch - 4, fill='paper', r=8, stroke='line', sw=1)
+    s.image(x + pad, y + pad, w - pad * 2, h - ch - 4 - pad * 2, src, alt=alt or credit)
+    s.text(x, y + h - ch, w, ch, credit, size=10.5, color='slate', valign='m')
+    return y + h
+
+
+def xy_chart(s, x, y, w, h, series, xr, yr, xticks, yticks, xlab='', ylab='', vlines=(), shade=(),
+             yfmt='{:g}', label_size=12.5, legend=True, zero=True):
+    """用基本圖元畫折線圖（PowerPoint 與 HTML 完全一致）。
+    series：dict(name, color, pts=[(x, y) 或 (x, y, 標籤, 標籤位置 't'/'b'/'r'/'l')], dash=False)
+    vlines：[(x, 文字)]；shade：[(x0, x1, 填色, 文字)]"""
+    lg = 30 if legend else 0
+    px0, py0 = x + 58, y + lg + 22          # 繪圖區左上
+    pw, ph = w - 58 - 18, h - lg - 22 - 50
+
+    def X(v):
+        return px0 + (v - xr[0]) / (xr[1] - xr[0]) * pw
+
+    def Y(v):
+        return py0 + (yr[1] - v) / (yr[1] - yr[0]) * ph
+
+    for x0_, x1_, fill, lab in shade:
+        s.rect(X(x0_), py0, X(x1_) - X(x0_), ph, fill=fill)
+        if lab:
+            s.text(X(x0_), py0 - 20, X(x1_) - X(x0_), 18, lab, size=11.5, color='slate', bold=True, align='c')
+    for v in yticks:
+        s.line(px0, Y(v), px0 + pw, Y(v), color='line', w=2.4 if (v == 0 and zero) else 0.8)
+        s.text(x, Y(v) - 10, 50, 20, yfmt.format(v).replace('-', '−'), size=11.5, color='slate', align='r', valign='m')
+    s.line(px0, py0, px0, py0 + ph, color='slate', w=1.2)
+    for v in xticks:
+        lab = v[1] if isinstance(v, tuple) else f'{v:g}'
+        vx = X(v[0] if isinstance(v, tuple) else v)
+        s.line(vx, py0 + ph, vx, py0 + ph + 5, color='slate', w=1.2)
+        s.text(vx - 40, py0 + ph + 7, 80, 18, lab, size=11.5, color='slate', align='c')
+    if xlab:
+        s.text(px0, py0 + ph + 25, pw, 22, xlab, size=12, color='slate', align='c')
+    if ylab:
+        s.text(x, y + lg - 2, 320, 18, ylab, size=12, color='slate')
+    for vx, lab in vlines:
+        s.line(X(vx), py0, X(vx), py0 + ph, color='slate', w=1.4, dash=True)
+        if lab:
+            s.text(X(vx) - 90, py0 + ph - 20, 84, 18, lab, size=11, color='slate', align='r')
+    lx = px0
+    for se in series:
+        pts = se['pts']
+        for a, b in zip(pts, pts[1:]):
+            s.line(X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), color=se['color'], w=se.get('w', 3.2), dash=se.get('dash', False))
+        for p_ in pts:
+            r_ = se.get('r', 5.5)
+            s.oval(X(p_[0]) - r_, Y(p_[1]) - r_, r_ * 2, r_ * 2, fill=se['color'])
+            if len(p_) > 2 and p_[2]:
+                pos = p_[3] if len(p_) > 3 else 'r'
+                tw_ = text_px(p_[2], label_size) + 8
+                bx = {'r': X(p_[0]) + 9, 'l': X(p_[0]) - 9 - tw_, 't': X(p_[0]) - tw_ / 2, 'b': X(p_[0]) - tw_ / 2}[pos]
+                by = {'r': Y(p_[1]) - 10, 'l': Y(p_[1]) - 10, 't': Y(p_[1]) - 27, 'b': Y(p_[1]) + 8}[pos]
+                s.text(bx, by, tw_, 20, p_[2], size=label_size, color=se.get('label_color', se['color']), bold=True,
+                       align={'r': 'l', 'l': 'r', 't': 'c', 'b': 'c'}[pos], valign='m')
+        if legend and se.get('name'):
+            s.line(lx, y + 12, lx + 26, y + 12, color=se['color'], w=3.2, dash=se.get('dash', False))
+            s.oval(lx + 8, y + 7, 10, 10, fill=se['color'])
+            nw = text_px(se['name'], 12.5) + 10
+            s.text(lx + 32, y + 2, nw, 20, se['name'], size=12.5, color='ink', valign='m')
+            lx += 32 + nw + 16
+    return X, Y
+
+
+def forest(s, x, y, w, rows, xr, ticks, label_w=300, val_w=250, row_h=40, null=0, unit='', head=None,
+           fmt='{:+.1f}'):
+    """森林圖：rows = [(標籤, 估計值, 下限, 上限, 顏色[, 右側文字])]；估計值為 None 時當作小標題列。回傳底部 y。"""
+    ax0, aw = x + label_w, w - label_w - val_w
+
+    def X(v):
+        return ax0 + (v - xr[0]) / (xr[1] - xr[0]) * aw
+
+    top = y
+    if head:
+        s.text(x, y, label_w - 10, 22, head[0], size=12, color='slate', bold=True)
+        s.text(ax0, y, aw, 22, head[1], size=12, color='slate', bold=True, align='c')
+        s.text(ax0 + aw + 14, y, val_w - 14, 22, head[2], size=12, color='slate', bold=True)
+        top = y + 26
+    hh = row_h * len(rows)
+    s.line(X(null), top, X(null), top + hh, color='slate', w=1.2, dash=True)
+    for i, r in enumerate(rows):
+        cy = top + i * row_h + row_h / 2
+        if r[1] is None:
+            s.text(x, cy - row_h / 2, w, row_h, r[0], size=13.5, color='deep', bold=True, valign='m')
+            continue
+        lab, est, lo, hi, col = r[:5]
+        s.text(x, cy - row_h / 2, label_w - 10, row_h, lab, size=13.5, valign='m')
+        s.line(X(lo), cy, X(hi), cy, color=col, w=2.6)
+        s.rect(X(est) - 6, cy - 6, 12, 12, fill=col)
+        txt = r[5] if len(r) > 5 else (fmt.format(est) + f'{unit}（{fmt.format(lo)} 至 {fmt.format(hi)}）').replace('-', '−')
+        s.text(ax0 + aw + 14, cy - row_h / 2, val_w - 14, row_h, txt, size=13, valign='m')
+    by = top + hh
+    s.line(ax0, by, ax0 + aw, by, color='slate', w=1.2)
+    for v in ticks:
+        s.line(X(v), by, X(v), by + 5, color='slate', w=1.2)
+        s.text(X(v) - 30, by + 6, 60, 18, f'{v:g}'.replace('-', '−'), size=11.5, color='slate', align='c')
+    return by + 26
 
 
 def check(deck):
