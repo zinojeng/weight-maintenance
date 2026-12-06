@@ -94,10 +94,14 @@ HERO_SVG = f"""<svg class="art" viewBox="0 0 470 290" role="img" aria-label="減
 def build_index(deck, path, title, subtitle, en_title, tagline):
     n_main = sum(1 for s in deck if s.mins)
     total = sum(s.mins for s in deck)
+    n_opt = sum(1 for s in deck if getattr(s, 'optional', False))
+    core = sum(s.mins for s in deck if not getattr(s, 'optional', False))
     toc = []
     for name, mins, slides in sections(deck):
         tag = f'<span class="min">約 {int(mins + 0.5)} 分</span>' if mins >= 1 else ''
-        lis = ''.join(f'<li><a href="{DECK_FILE}#{i}"><b>{i}</b>{esc(s.title)}</a></li>' for i, s in slides)
+        lis = ''.join(f'<li><a href="{DECK_FILE}#{i}"><b>{i}</b><span>{esc(s.title)}'
+                      + ('<i class="opt">可略</i>' if getattr(s, 'optional', False) else '')
+                      + '</span></a></li>' for i, s in slides)
         toc.append(f'<section class="sec"><h3>{esc(name)}{tag}</h3><ol>{lis}</ol></section>')
     css = f"""
 .hero .wrap{{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:center;padding-top:72px;padding-bottom:64px}}
@@ -116,6 +120,7 @@ main section.block{{padding-top:52px}}
 .sec li a{{display:flex;gap:12px;padding:5px 0;color:{c('ink')};text-decoration:none;font-size:16px;line-height:1.55}}
 .sec li a:hover{{color:{c('teal')};text-decoration:underline}}
 .sec li b{{flex:0 0 1.7em;text-align:right;color:{c('teal')};font-variant-numeric:tabular-nums}}
+.opt{{font-style:normal;font-size:12px;color:{c('slate')};border:1px solid {c('line')};border-radius:6px;padding:0 6px;margin-left:8px;white-space:nowrap}}
 .keys{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}}
 .keys li{{background:{c('mist')};border-radius:12px;padding:14px 18px;font-size:16px}}
 kbd{{font:inherit;font-weight:700;color:{c('deep')};background:#fff;border:1px solid {c('line')};border-radius:6px;padding:1px 8px;margin-right:4px}}
@@ -135,7 +140,7 @@ kbd{{font:inherit;font-weight:700;color:{c('deep')};background:#fff;border:1px s
 <h1>{esc(title)}</h1>
 <p class="sub">{esc(subtitle)}</p>
 <p class="en">{esc(en_title)}</p>
-<p class="lead">病人減重達標以後，藥要續用、降量、換口服，還是停？這場演講用隨機試驗和 2026 年三個年會的資料，整理成門診用得上的做法。</p>
+<p class="lead">減重達標之後，應續用、降量、轉換口服或停藥？本演講依研究設計整理隨機試驗、延伸追蹤與 2026 年各年會的資料，交代估計目標、組間差與 95% 信賴區間，以及各項證據的限制。</p>
 <div class="actions">
 <a class="btn primary" href="{DECK_FILE}">開始簡報</a>
 <a class="btn" href="notes.html">逐頁講稿</a>
@@ -147,7 +152,7 @@ kbd{{font:inherit;font-weight:700;color:{c('deep')};background:#fff;border:1px s
 </div></header>
 <main class="wrap">
 <section class="block"><h2>內容大綱</h2>
-<p style="margin:-8px 0 20px;color:{c('slate')}">共 {len(deck)} 張：主講 {n_main} 張，約 {total:.0f} 分鐘；另有備用頁與參考文獻。點任何一張可以直接跳到那一頁。</p>
+<p style="margin:-8px 0 20px;color:{c('slate')}">共 {len(deck)} 張：主講 {n_main} 張，完整版約 {total:.0f} 分鐘；略過標示「可略」的 {n_opt} 張為精簡路徑，約 {core:.0f} 分鐘。另有備用頁、圖表授權與參考文獻。點任何一張可以直接跳到那一頁。</p>
 <div class="toc">{''.join(toc)}</div>
 </section>
 <section class="block"><h2>簡報怎麼操作</h2>
@@ -161,13 +166,14 @@ kbd{{font:inherit;font-weight:700;color:{c('deep')};background:#fff;border:1px s
 </ul>
 </section>
 <section class="block note"><h2>資料來源與使用說明</h2>
-<p>投影片上的數字、分母與出處，都整理在公開的研究筆記裡：<a href="{REPO_URL}">{REPO_URL.replace('https://', '')}</a>。投影片下方列有來源，最後一張是參考文獻。</p>
+<p>投影片上的數值、分母與出處，都整理在公開的研究筆記裡：<a href="{REPO_URL}">{REPO_URL.replace('https://', '')}</a>。每張投影片下方列有來源，簡報末尾附圖表授權與參考文獻。</p>
+<p>直接引用的原文圖表均來自授權允許再利用的開放取用文章，圖下標示出處與授權；其餘圖表依論文報告的數值重繪。標示 CC BY-NC-ND 的圖僅供非商業使用。</p>
 <p>部分數字來自 2026 年的會議摘要與口頭報告，尚未經過完整同儕審查；正式論文發表後可能調整。</p>
 <p class="caution">這份內容是給醫療專業人員的教育資料，不能取代對個別病人的臨床判斷，也不是給病人的用藥建議。三個病例是教學情境，不是真實病人。</p>
 </section>
 </main>
 <footer><div class="wrap">{esc(title)}｜{esc(subtitle)}　·　<a href="{DECK_FILE}">簡報</a>　·　<a href="notes.html">講稿</a>　·　<a href="{REPO_URL}">GitHub</a></div></footer>"""
-    desc = f'給內分泌與糖尿病照護團隊的 40 分鐘演講：線上簡報、PowerPoint 與逐頁講稿。{subtitle}。'
+    desc = f'給內分泌與糖尿病專業人員的 {total:.0f} 分鐘學術演講：線上簡報、PowerPoint 與逐頁講稿。{subtitle}。'
     with open(path, 'w', encoding='utf-8') as f:
         f.write(page(f'{title}｜{subtitle}', desc, css, body))
 
@@ -179,11 +185,14 @@ def build_notes(deck, path, title, subtitle):
         for i, s in slides:
             cum += s.mins
             tag = f'約 {s.mins:g} 分鐘，講完累計 {int(cum + 0.5)} 分' if s.mins else '備用／參考'
+            if getattr(s, 'optional', False):
+                tag += '｜精簡路徑可略過'
             paras = ''.join(f'<p>{esc(p.strip())}</p>' for p in s.notes.split('\n') if p.strip())
             src = f'<p class="src">資料來源：{esc(s.source)}</p>' if s.source else ''
             parts.append(f'<article id="s{i}"><h3><a href="{DECK_FILE}#{i}" title="打開這一張投影片">{i}</a>'
                          f'{esc(s.title)}</h3><p class="tag">{tag}</p>{paras}{src}</article>')
     total = sum(s.mins for s in deck)
+    core = sum(s.mins for s in deck if not getattr(s, 'optional', False))
     n_chars = sum(len(s.notes.replace('\n', '')) for s in deck if s.mins)
     css = f"""
 .hero .wrap{{padding-top:40px;padding-bottom:36px}}
@@ -215,7 +224,7 @@ article p{{margin:0 0 12px}}
 <div class="actions"><a class="btn primary" href="{DECK_FILE}">開始簡報</a><a class="btn" href="index.html">回首頁</a></div>
 </div></header>
 <main class="wrap">
-<p class="intro">主講投影片共 {sum(1 for s in deck if s.mins)} 張，預估 {total:.0f} 分鐘，講稿約 {n_chars:,} 字（約每分鐘 {n_chars / total:.0f} 字）。點頁碼可以打開那一張投影片。</p>
+<p class="intro">主講投影片共 {sum(1 for s in deck if s.mins)} 張，完整版預估 {total:.0f} 分鐘，講稿約 {n_chars:,} 字（約每分鐘 {n_chars / total:.0f} 字）；略過標示「精簡路徑可略過」的投影片約 {core:.0f} 分鐘。點頁碼可以打開那一張投影片。</p>
 {''.join(parts)}
 </main>
 <footer><div class="wrap">{esc(title)}｜{esc(subtitle)}　·　<a href="index.html">首頁</a>　·　<a href="{DECK_FILE}">簡報</a>　·　<a href="{REPO_URL}">GitHub</a></div></footer>"""

@@ -10,7 +10,7 @@ from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
 from pptx.enum.chart import (XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION,
                              XL_TICK_LABEL_POSITION, XL_TICK_MARK)
-from pptx.enum.dml import MSO_THEME_COLOR
+from pptx.enum.dml import MSO_LINE, MSO_THEME_COLOR
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE, PP_PLACEHOLDER
 from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
@@ -144,10 +144,20 @@ def add_line(sl, it, name):
     set_color(c.line.color, it['color'])
     c.line.width = Pt(it['w'] * 0.75)
     ln = c.line._get_or_add_ln()
-    ln.set('cap', 'rnd')
+    if it.get('dash'):
+        c.line.dash_style = MSO_LINE.DASH
+    else:
+        ln.set('cap', 'rnd')
     no_shadow(c)
     c.name = name
     return c
+
+
+def add_image(sl, it, name):
+    pic = sl.shapes.add_picture(it['path'], E(it['x']), E(it['y']), E(it['w']), E(it['h']))
+    pic.name = name
+    pic._element.nvPicPr.cNvPr.set('descr', it.get('alt', ''))
+    return pic
 
 
 def fill_paragraph(p, q):
@@ -412,6 +422,8 @@ def build_pptx(deck, path, title, subtitle):
                 add_chart(sl, it, name)
             elif it['t'] == 'table':
                 add_table(sl, it, name)
+            elif it['t'] == 'image':
+                add_image(sl, it, name)
         if s.source:
             add_text(sl, dict(x=MX, y=674, w=CW - 80, h=30, valign='t', paras=[dict(
                 runs=[('資料來源：' + s.source, None, None)], size=10, color='mut' if dark else 'slate',
