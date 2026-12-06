@@ -8,6 +8,7 @@ from engine import PAL
 
 DECK_FILE = 'weight-maintenance-talk.html'
 PPTX_FILE = 'weight-maintenance-talk.pptx'
+PPTX_STATIC = 'weight-maintenance-talk-static.pptx'
 REPO_URL = 'https://github.com/zinojeng/weight-maintenance'
 
 
@@ -158,12 +159,16 @@ kbd{{font:inherit;font-weight:700;color:{c('deep')};background:#fff;border:1px s
 <section class="block"><h2>簡報怎麼操作</h2>
 <ul class="keys">
 <li><kbd>←</kbd><kbd>→</kbd>換頁，手機可左右滑</li>
+<li><kbd>B</kbd>逐步顯示：每按一次出現一段，再按 <kbd>B</kbd> 回到自動進場</li>
+<li><kbd>M</kbd>動態：完整、節制、關閉三段切換</li>
+<li><kbd>Z</kbd>或點一下原文圖：推近放大，再按一次拉回</li>
 <li><kbd>N</kbd>打開這一張的講稿</li>
 <li><kbd>S</kbd>講者視窗：計時、下一張</li>
 <li><kbd>G</kbd>全部投影片總覽</li>
 <li><kbd>F</kbd>全螢幕</li>
 <li>工具列可列印或存成 PDF</li>
 </ul>
+<p style="margin:16px 0 0;color:{c('slate')};max-width:44em">PowerPoint 檔有換頁轉場與依段落淡入的進場動畫；想要沒有動畫的版本，下載<a href="{PPTX_STATIC}" download>靜態版 PowerPoint</a>。系統設定為「減少動態效果」時，線上簡報預設不播放動畫。</p>
 </section>
 <section class="block note"><h2>資料來源與使用說明</h2>
 <p>投影片上的數值、分母與出處，都整理在公開的研究筆記裡：<a href="{REPO_URL}">{REPO_URL.replace('https://', '')}</a>。每張投影片下方列有來源，簡報末尾附圖表授權與參考文獻。</p>

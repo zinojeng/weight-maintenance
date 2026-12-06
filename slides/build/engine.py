@@ -130,8 +130,14 @@ class Slide:
         self.kicker, self.title, self.source = kicker, title, source
         self.notes, self.mins, self.section = notes.strip(), mins, section
         self.items = []
+        self.cur_beat = None      # 設成整數後，之後加入的圖元都屬於這一拍（見 motion.py）
+        self.cur_role = None      # 設成字串後，之後加入的圖元都用這種進場方式
 
     def add(self, **kw):
+        if self.cur_beat is not None:
+            kw.setdefault('b', self.cur_beat)
+        if self.cur_role is not None:
+            kw.setdefault('role', self.cur_role)
         self.items.append(kw)
         return kw
 

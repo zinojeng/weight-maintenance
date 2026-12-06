@@ -18,6 +18,7 @@ from pptx.oxml.ns import qn
 from pptx.util import Emu, Pt
 
 from engine import PAL, W, H, MX, CW
+from motion import STEP
 
 PX = 9525
 LATIN = 'Arial'
@@ -40,8 +41,12 @@ THEME_SLOTS = [('dk1', 'ink'), ('lt1', 'paper'), ('dk2', 'deep'), ('lt2', 'mist'
 ALIGN = {'l': PP_ALIGN.LEFT, 'c': PP_ALIGN.CENTER, 'r': PP_ALIGN.RIGHT}
 ANCHOR = {'t': MSO_ANCHOR.TOP, 'm': MSO_ANCHOR.MIDDLE, 'b': MSO_ANCHOR.BOTTOM}
 
-TITLE_BOX = {'content': (MX, 46, CW, 62), 'title': (MX, 196, 620, 92), 'section': (MX, 296, 1100, 78)}
-TITLE_SIZE = {'content': 28, 'title': 52, 'section': 38}
+TITLE_BOX = {'content': (MX, 46, CW, 62), 'title': (MX, 160, 660, 122), 'section': (MX, 296, 1100, 78)}
+TITLE_SIZE = {'content': 28, 'title': 72, 'section': 40}
+# 動態：auto＝換頁後依節拍自動淡入；click＝每按一次出現一拍；off＝不加轉場與動畫
+MOTION = os.environ.get('WM_PPT_MOTION', 'auto')
+FADE_MS = 450
+P_NS = 'http://schemas.openxmlformats.org/presentationml/2006/main'
 
 
 def E(v):
@@ -368,12 +373,141 @@ def add_sections(prs, deck):
             etree.SubElement(lst, '{%s}sldId' % P14, id=sid)
 
 
+ADD = {'rect': lambda sl, it, name: add_rect(sl, it, name),
+       'oval': lambda sl, it, name: add_simple(sl, it, MSO_SHAPE.OVAL, name),
+       'chev': lambda sl, it, name: add_simple(sl, it, MSO_SHAPE.CHEVRON, name),
+       'line': lambda sl, it, name: add_line(sl, it, name),
+       'text': lambda sl, it, name: add_text(sl, it, name),
+       'chart': lambda sl, it, name: add_chart(sl, it, name),
+       'table': lambda sl, it, name: add_table(sl, it, name),
+       'image': lambda sl, it, name: add_image(sl, it, name)}
+SOLO = ('chart', 'table')       # 不能放進群組的圖元（PowerPoint 的表格無法群組）
+BUILD = {'rect': 'bg', 'oval': 'bg', 'chev': 'bg', 'text': 'text', 'chart': 'chart'}
+
+
+def item_box(it):
+    if it['t'] == 'line':
+        return (min(it['x1'], it['x2']), min(it['y1'], it['y2']), max(it['x1'], it['x2']), max(it['y1'], it['y2']))
+    return (it['x'], it['y'], it['x'] + it['w'], it['y'] + it['h'])
+
+
+def beat_order(items):
+    """依節拍重排圖元（同一拍內維持原順序），讓每一拍可以收成一個群組。
+    若重排會改變任何兩個重疊圖元的上下關係，就維持原順序，改成同拍相鄰的才群組。"""
+    boxes = [item_box(it) for it in items]
+    for j, b in enumerate(items):
+        for i in range(j):
+            a = items[i]
+            if a['b'] > b['b']:
+                p, q = boxes[i], boxes[j]
+                if p[0] < q[2] - 0.5 and q[0] < p[2] - 0.5 and p[1] < q[3] - 0.5 and q[1] < p[3] - 0.5:
+                    return list(range(len(items)))
+    return sorted(range(len(items)), key=lambda i: items[i]['b'])
+
+
+def add_items(sl, items, motion):
+    """把圖元加到投影片上，回傳 [(節拍, [(圖案 id, 建置類型, 是否由左展開)])]，依節拍排序。"""
+    if motion == 'off' or not items or 'b' not in items[0]:
+        for k, it in enumerate(items):
+            ADD[it['t']](sl, it, f"{it['t']}-{k + 1}")
+        return []
+    order = beat_order(items)
+    steps, k = {}, 0
+    while k < len(order):
+        it = items[order[k]]
+        b, j = it['b'], k + 1
+        if b > 0 and it['t'] not in SOLO:
+            while j < len(order) and items[order[j]]['b'] == b and items[order[j]]['t'] not in SOLO:
+                j += 1
+        run = [items[m] for m in order[k:j]]
+        wipe = any(x.get('role') == 'wipe' for x in run)
+        if len(run) >= 2:
+            g = sl.shapes.add_group_shape()
+            for m in order[k:j]:
+                ADD[items[m]['t']](g, items[m], f"{items[m]['t']}-{m + 1}")
+            g.name = f'第 {b} 拍'
+            steps.setdefault(b, []).append((g.shape_id, None, wipe))
+        else:
+            shp = ADD[it['t']](sl, it, f"{it['t']}-{order[k] + 1}")
+            if b > 0:
+                steps.setdefault(b, []).append((shp.shape_id, BUILD.get(it['t']), wipe))
+        k = j
+    return sorted(steps.items())
+
+
+def timing_xml(steps, motion):
+    """進場動畫（淡入；頁尾重點句由左展開）。auto：整張一組，換頁後自動開始，各拍以延遲錯開；
+    click：每一拍一組，按一下出現一拍。cTn 的 id 依文件順序遞增；不產生沒有對象的點擊。"""
+    nid = [2]
+
+    def nxt():
+        nid[0] += 1
+        return nid[0]
+
+    def effect(target, node, delay):
+        spid, build, wipe = target
+        pid, sub, flt = (22, 8, 'wipe(left)') if wipe else (10, 0, 'fade')
+        grp = ' grpId="0"' if build else ''
+        a, b, c = nxt(), nxt(), nxt()
+        return (f'<p:par><p:cTn id="{a}" presetID="{pid}" presetClass="entr" presetSubtype="{sub}" fill="hold"{grp} '
+                f'nodeType="{node}"><p:stCondLst><p:cond delay="{delay}"/></p:stCondLst><p:childTnLst>'
+                f'<p:set><p:cBhvr><p:cTn id="{b}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>'
+                f'<p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName>'
+                f'</p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>'
+                f'<p:animEffect transition="in" filter="{flt}"><p:cBhvr><p:cTn id="{c}" dur="{FADE_MS}"/>'
+                f'<p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par>')
+
+    def group(start, effects):
+        o, i = nxt(), nxt()
+        return (f'<p:par><p:cTn id="{o}" fill="hold"><p:stCondLst>{start}</p:stCondLst><p:childTnLst>'
+                f'<p:par><p:cTn id="{i}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>'
+                f'{"".join(e() for e in effects)}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>')
+
+    groups = []
+    if motion == 'click':
+        for _, targets in steps:
+            effs = [(lambda t=t, k=k: effect(t, 'clickEffect' if k == 0 else 'withEffect', 0))
+                    for k, t in enumerate(targets)]
+            groups.append(group('<p:cond delay="indefinite"/>', effs))
+    else:
+        effs, first = [], True
+        for k, (_, targets) in enumerate(steps):
+            for t in targets:
+                effs.append(lambda t=t, k=k, f=first: effect(t, 'afterEffect' if f else 'withEffect', k * STEP))
+                first = False
+        groups.append(group('<p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond>', effs))
+    bld = []
+    for _, targets in steps:
+        for spid, build, _w in targets:
+            if build == 'chart':
+                bld.append(f'<p:bldGraphic spid="{spid}" grpId="0"><p:bldAsOne/></p:bldGraphic>')
+            elif build:
+                bg = ' animBg="1"' if build == 'bg' else ''
+                bld.append(f'<p:bldP spid="{spid}" grpId="0"{bg}/>')
+    return (f'<p:timing xmlns:p="{P_NS}"><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot">'
+            f'<p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq">'
+            f'<p:childTnLst>{"".join(groups)}</p:childTnLst></p:cTn>'
+            f'<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>'
+            f'<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst>'
+            f'</p:seq></p:childTnLst></p:cTn></p:par></p:tnLst>'
+            + (f'<p:bldLst>{"".join(bld)}</p:bldLst>' if bld else '') + '</p:timing>')
+
+
+def add_motion(sl, steps, layout, motion):
+    """轉場與進場動畫。p:sld 的子元素順序固定：cSld、clrMapOvr、transition、timing。"""
+    kind = '<p:push dir="l"/>' if layout == 'section' else '<p:fade/>'
+    sl._element.append(etree.fromstring(f'<p:transition xmlns:p="{P_NS}" spd="med">{kind}</p:transition>'))
+    if steps:
+        sl._element.append(etree.fromstring(timing_xml(steps, motion)))
+
+
 def notes_text(s, cum):
     head = f'【約 {s.mins:g} 分鐘｜講完累計 {int(cum + 0.5)} 分】' if s.mins else '【備用／參考】'
     return head + '\n' + s.notes
 
 
-def build_pptx(deck, path, title, subtitle):
+def build_pptx(deck, path, title, subtitle, motion=None):
+    motion = motion or MOTION
     prs = Presentation()
     old_w = prs.slide_width
     prs.slide_width, prs.slide_height = E(W), E(H)
@@ -406,30 +540,15 @@ def build_pptx(deck, path, title, subtitle):
             add_text(sl, dict(x=MX, y=26, w=CW, h=20, valign='t', paras=[dict(
                 runs=[(s.kicker, None, None)], size=11.5, color='tealL' if dark else 'teal', bold=True,
                 align='l', bullet=False, after=0, lh=15)]), '段落標籤')
-        for k, it in enumerate(s.items):
-            name = f"{it['t']}-{k + 1}"
-            if it['t'] == 'rect':
-                add_rect(sl, it, name)
-            elif it['t'] == 'oval':
-                add_simple(sl, it, MSO_SHAPE.OVAL, name)
-            elif it['t'] == 'chev':
-                add_simple(sl, it, MSO_SHAPE.CHEVRON, name)
-            elif it['t'] == 'line':
-                add_line(sl, it, name)
-            elif it['t'] == 'text':
-                add_text(sl, it, name)
-            elif it['t'] == 'chart':
-                add_chart(sl, it, name)
-            elif it['t'] == 'table':
-                add_table(sl, it, name)
-            elif it['t'] == 'image':
-                add_image(sl, it, name)
+        steps = add_items(sl, s.items, motion)
         if s.source:
             add_text(sl, dict(x=MX, y=674, w=CW - 80, h=30, valign='t', paras=[dict(
                 runs=[('資料來源：' + s.source, None, None)], size=10, color='mut' if dark else 'slate',
                 bold=False, align='l', bullet=False, after=0, lh=13.5)]), '資料來源')
         if s.layout != 'title':
             add_page_number(sl, n, dark)
+        if motion != 'off':
+            add_motion(sl, steps, s.layout, 'auto' if getattr(s, 'autoplay', False) else motion)
         cum += s.mins
         sl.notes_slide.notes_text_frame.text = notes_text(s, cum)
     add_sections(prs, deck)

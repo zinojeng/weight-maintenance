@@ -7,7 +7,7 @@ set -e
 cd "$(dirname "$0")/.."
 PROJECT="${WM_PAGES_PROJECT:-glp1-weight-maintenance}"
 SITE="$(mktemp -d)"
-cp index.html notes.html weight-maintenance-talk.html weight-maintenance-talk.pptx "$SITE/"
+cp index.html notes.html weight-maintenance-talk.html weight-maintenance-talk.pptx weight-maintenance-talk-static.pptx "$SITE/"
 # 在暫存資料夾裡執行，wrangler 的快取（含帳號資訊）才不會留在 repo 裡
 cd "$SITE"
 npx --yes wrangler@latest pages deploy . --project-name "$PROJECT" --branch main --commit-dirty=true
