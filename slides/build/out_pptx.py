@@ -503,7 +503,9 @@ def add_motion(sl, steps, layout, motion):
 
 def notes_text(s, cum):
     head = f'【約 {s.mins:g} 分鐘｜講完累計 {int(cum + 0.5)} 分】' if s.mins else '【備用／參考】'
-    return head + '\n' + s.notes
+    more = ''.join(f'\n\n【{label}｜補充，不計入時間】\n{text}'
+                   for label, text in (('深入說明', s.deep), ('我的見解', s.view)) if text)
+    return head + '\n' + s.notes + more
 
 
 def build_pptx(deck, path, title, subtitle, motion=None):
