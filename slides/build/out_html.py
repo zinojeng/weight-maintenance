@@ -323,24 +323,47 @@ body.off .slide.anim .a,body.off .slide .im,body.off .scrim{transition:none!impo
 #hud .sp{flex:1}
 #hud .keys{opacity:.7;font-size:13px}
 #hud button,#cnt{white-space:nowrap}
-@media (max-width:1300px){#hud .keys{display:none}}
+@media (max-width:1560px){#hud .keys{display:none}}
 @media (max-width:820px){#sec{display:none}}
 @media (max-width:640px){
  #hud{gap:6px;padding:0 8px;font-size:13px}
  #hud button{padding:6px 9px}
- #b-pres,#b-full,#b-step,#b-motion{display:none}
- #notes{font-size:17px;padding:14px 18px 60px}
+ #b-pres,#b-proj,#b-full,#b-step,#b-motion{display:none}
 }
 #bar{position:fixed;left:0;right:0;bottom:0;height:4px;display:flex;gap:3px;z-index:21;pointer-events:none}
 #bar span{position:relative;height:100%;background:rgba(255,255,255,.14);overflow:hidden;border-radius:2px}
 #bar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:#5CCFC0;transform-origin:0 50%;transform:scaleX(0);transition:transform .45s cubic-bezier(.16,1,.3,1)}
 #sec{opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
 #hud button.onb{background:#5CCFC0;color:#06262b}
-#notes{position:fixed;left:0;right:0;bottom:0;height:34vh;background:#0c2a31;color:#e8f1f2;z-index:15;display:none;
- padding:18px 28px 60px;overflow:auto;font-size:20px;line-height:1.75;border-top:2px solid #5CCFC0}
-#notes h2{margin:0 0 8px;font-size:15px;font-weight:700;color:#5CCFC0;letter-spacing:.04em}
-#notes p{margin:0 0 .55em}
+#notes{position:fixed;left:0;right:0;bottom:0;height:var(--nh,34vh);background:#0c2a31;color:#e8f1f2;z-index:15;display:none;
+ padding:18px 28px 60px;overflow:auto;font-size:var(--ns,20px);line-height:1.75;border-top:2px solid #5CCFC0}
+#notes h2{margin:0 0 8px;padding-right:330px;font-size:15px;font-weight:700;color:#5CCFC0;letter-spacing:.04em}
+#notes p,#pv-notes p{margin:0 0 .55em}
+#notes h3,#pv-notes h3{margin:1.1em 0 .35em;font-size:max(13px,.62em);font-weight:700;letter-spacing:.08em;color:#F2B84B}
+#notes h3 i,#pv-notes h3 i{font-style:normal;font-weight:400;letter-spacing:0;color:#A9C0C4;margin-left:.8em}
+#notes .x,#pv-notes .x{color:#d3e2e4}
+body.noextra #notes .x,body.noextra #notes h3,body.noextra #pv-notes .x,body.noextra #pv-notes h3{display:none}
 body.notes #notes{display:block}
+/* 講稿工具：字級、補充段落、講稿區高度 */
+.fz{display:flex;align-items:center;gap:6px;font-size:13px;color:#A9C0C4;white-space:nowrap}
+.fz button{font:inherit;font-size:14px;color:#e8f1f2;background:rgba(255,255,255,.1);border:0;border-radius:8px;padding:4px 10px;cursor:pointer}
+.fz button:hover,.fz button:focus-visible{background:rgba(255,255,255,.22);outline:none}
+.fz button.onb{background:#5CCFC0;color:#06262b}
+.fz button:disabled{opacity:.35;cursor:default}
+.fz output{min-width:2.2em;text-align:center;font-variant-numeric:tabular-nums;color:#e8f1f2}
+#notes-tools{position:fixed;right:18px;bottom:calc(var(--nh,34vh) - 40px);z-index:16;display:none;
+ background:#0c2a31;padding:2px 0 2px 12px}
+body.notes #notes-tools{display:flex}
+@media (max-width:640px){     /* 小螢幕：工具列占講稿區頂端一整列 */
+ #notes{padding:50px 18px 60px}
+ #notes h2{padding-right:0}
+ #notes-tools{left:0;right:0;justify-content:flex-end;padding:4px 12px}
+}
+/* 提示訊息 */
+#tip{position:fixed;left:50%;top:22px;transform:translate(-50%,-12px);max-width:min(760px,92vw);z-index:60;
+ background:#06262b;color:#fff;border:1px solid #5CCFC0;border-radius:12px;padding:12px 20px;font-size:16px;line-height:1.6;
+ opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#tip.on{opacity:1;transform:translate(-50%,0)}
 #grid{position:fixed;left:0;top:0;right:0;bottom:0;overflow:auto;background:#071d22;z-index:30;display:none;padding:24px;
  grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;align-content:start}
 body.grid #grid{display:grid}
@@ -351,26 +374,40 @@ body.grid #grid{display:grid}
 .thumb em{position:absolute;right:6px;bottom:4px;font-style:normal;font-size:12px;background:rgba(7,29,34,.75);color:#fff;border-radius:6px;padding:1px 7px}
 
 /* 講者視窗 */
-body.presenter #viewport,body.presenter #hud,body.presenter #bar,body.presenter #notes{display:none}
+body.presenter #viewport,body.presenter #hud,body.presenter #bar,body.presenter #notes,body.presenter #notes-tools{display:none!important}
 #pv{display:none}
 body.presenter #pv{position:fixed;left:0;top:0;right:0;bottom:0;display:grid;grid-template-columns:3fr 2fr;grid-template-rows:auto auto 1fr;
  gap:14px 18px;padding:16px 18px;background:#071d22;color:#e8f1f2}
-#pv .top{grid-column:1/3;display:flex;align-items:center;gap:18px;font-size:18px}
+#pv .top{grid-column:1/3;display:flex;align-items:center;gap:8px 14px;font-size:18px;flex-wrap:wrap}
 #pv .top b{font-size:30px;font-variant-numeric:tabular-nums;color:#5CCFC0}
-#pv .top button{font:inherit;font-size:15px;color:inherit;background:rgba(255,255,255,.1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+#pv .top button{font:inherit;font-size:15px;color:inherit;background:rgba(255,255,255,.1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+#pv .top button:hover,#pv .top button:focus-visible{background:rgba(255,255,255,.22);outline:none}
+#pv .top button.onb{background:#5CCFC0;color:#06262b}
+#pv .top .fz button{font-size:14px;padding:5px 10px}
+#pv .top .gap{flex:1}
 #pv .frame{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#fff}
 #pv .frame .mini{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
 #pv .frame .mini .slide{display:block}
 #pv .lab{font-size:13px;color:#A9C0C4;margin-bottom:6px;letter-spacing:.04em}
 #pv .side{display:flex;flex-direction:column;min-height:0}
-#pv-notes{grid-column:1/3;overflow:auto;font-size:24px;line-height:1.75;padding:6px 4px 30px;border-top:1px solid #185560}
-#pv-notes p{margin:0 0 .55em}
+#pv-notes{grid-column:1/3;overflow:auto;font-size:var(--ns,24px);line-height:1.75;padding:6px 4px 30px;border-top:1px solid #185560}
 #pv-notes h2{font-size:15px;color:#5CCFC0;margin:10px 0 6px}
+/* 講稿優先：左欄疊放「目前」與「下一張」，右欄整欄是講稿 */
+body.presenter.nf #pv{grid-template-columns:minmax(220px,25%) 1fr;grid-template-rows:auto auto auto 1fr}
+body.nf #pv .cur{grid-column:1;grid-row:2}
+body.nf #pv .nxt{grid-column:1;grid-row:3}
+body.nf #pv-notes{grid-column:2;grid-row:2/5;border-top:0;border-left:1px solid #185560;padding:0 8px 40px 24px}
+body.nf #pv-notes h2{margin-top:0}
+@media (max-width:760px){
+ body.presenter.nf #pv{grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr}
+ body.nf #pv .cur{grid-column:1;grid-row:2} body.nf #pv .nxt{grid-column:2;grid-row:2}
+ body.nf #pv-notes{grid-column:1/3;grid-row:3;border-left:0;border-top:1px solid #185560;padding:8px 4px 30px}
+}
 
 @media print{
  @page{size:1280px 720px;margin:0}
  html,body{background:#fff;height:auto}
- #hud,#bar,#notes,#grid,#pv{display:none!important}
+ #hud,#bar,#notes,#notes-tools,#tip,#grid,#pv{display:none!important}
  #viewport{position:static;overflow:visible}
  #stage{position:static;transform:none!important;width:auto;height:auto}
  .slide .a,.slide .a *,.slide h1>span{animation:none!important;opacity:1!important}
@@ -399,6 +436,14 @@ let stepMode = store.get('wm-step', '0') === '1';
 let beat = 0;              // 逐步模式：目前這張已顯示幾拍
 let stepTxt = '';          // 講者視窗：主視窗回報的逐步進度
 let outEl = null, outTimer = null, zoomEl = null, scrimEl = null, counts = [];
+/* 講稿的字級、補充段落與講稿區高度；主視窗與講者視窗各記各的字級 */
+const SIZES = [14,16,18,20,22,24,28,32,36,42,48,56], HEIGHTS = [34,50,66];
+const FS_KEY = presenter ? 'wm-pv-size' : 'wm-notes-size', FS_DEF = presenter ? 24 : (innerWidth <= 640 ? 18 : 20);
+let fs = parseInt(store.get(FS_KEY, FS_DEF), 10); if(!SIZES.includes(fs)) fs = FS_DEF;
+let nh = parseInt(store.get('wm-notes-h', 34), 10); if(!HEIGHTS.includes(nh)) nh = 34;
+let extra = store.get('wm-notes-extra', '1') === '1';       // 是否顯示「深入說明」與「我的見解」
+let nf = store.get('wm-pv-layout', 'notes') !== 'slides';   // 講者視窗：講稿優先
+let scr = null, mainFs = false, tipTimer = null;
 
 /* ── 段落進度列：每段一格，格寬依張數比例 ── */
 const SECS = [];
@@ -519,10 +564,43 @@ function zoomMain(){
   zoom(ims[0]);
 }
 
+const E = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function noteHtml(i){
   const n = NOTES[i];
   const head = n.mins ? `第 ${i+1} 張｜約 ${n.mins} 分鐘｜講完累計 ${n.cum} 分` : `第 ${i+1} 張｜備用／參考`;
-  return `<h2>${head}　${n.title}</h2>` + n.text.split('\n').filter(Boolean).map(p=>`<p>${p}</p>`).join('');
+  const ps = (t, c) => t.split('\n').filter(Boolean).map(p=>`<p${c}>${E(p)}</p>`).join('');
+  const more = (label, t) => t ? `<h3>${label}<i>補充，不計入時間</i></h3>` + ps(t, ' class="x"') : '';
+  return `<h2>${head}　${E(n.title)}</h2>` + ps(n.text, '') + more('深入說明', n.deep) + more('我的見解', n.view);
+}
+function tools(){         // 把字級、高度、補充段落與講者視窗版面的設定套到畫面上
+  const root = document.documentElement.style;
+  root.setProperty('--ns', fs + 'px'); root.setProperty('--nh', nh + 'vh');
+  document.body.classList.toggle('noextra', !extra);
+  document.querySelectorAll('.fz output').forEach(o=>{ o.textContent = fs; });
+  document.querySelectorAll('[data-act="extra"]').forEach(b=>{ b.classList.toggle('onb', extra); b.setAttribute('aria-pressed', extra ? 'true' : 'false'); });
+  document.querySelectorAll('[data-act="smaller"]').forEach(b=>{ b.disabled = fs === SIZES[0]; });
+  document.querySelectorAll('[data-act="larger"]').forEach(b=>{ b.disabled = fs === SIZES[SIZES.length-1]; });
+  if(presenter){
+    document.body.classList.toggle('nf', nf);
+    document.getElementById('pv-layout').textContent = '版面：' + (nf ? '講稿優先' : '投影片優先');
+    const b = document.getElementById('pv-fs');
+    b.classList.toggle('onb', mainFs); b.textContent = mainFs ? '結束全螢幕' : '投影片全螢幕';
+  }else{
+    document.getElementById('b-full').classList.toggle('onb', !!document.fullscreenElement);
+  }
+}
+function setSize(d){
+  const i = SIZES.indexOf(fs) + d;
+  if(i < 0 || i >= SIZES.length) return;
+  fs = SIZES[i]; store.set(FS_KEY, fs); tools();
+}
+function cycleHeight(){ nh = HEIGHTS[(HEIGHTS.indexOf(nh) + 1) % HEIGHTS.length]; store.set('wm-notes-h', nh); tools(); fit(); }
+function toggleExtra(){ extra = !extra; store.set('wm-notes-extra', extra ? '1' : '0'); tools(); }
+function toggleLayout(){ nf = !nf; store.set('wm-pv-layout', nf ? 'notes' : 'slides'); tools(); minis(); }
+function tip(msg, ms){
+  const el = document.getElementById('tip');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(tipTimer); tipTimer = setTimeout(()=>el.classList.remove('on'), ms || 6500);
 }
 function fit(){
   const vw = innerWidth, vh = innerHeight - (document.body.classList.contains('notes') ? notesEl.offsetHeight : 0);
@@ -542,6 +620,7 @@ function mini(target, i){
   m.appendChild(c); target.appendChild(m);
   m.style.transform = `scale(${target.clientWidth/1280})`;
 }
+function minis(){ mini(document.getElementById('pv-cur'), cur); mini(document.getElementById('pv-next'), cur+1); }
 function ui(){
   const s = slides[cur], nb = beatsOf(s).length;
   cnt.textContent = (cur+1) + ' / ' + slides.length + (stepMode && !presenter && nb ? `　段 ${beat}/${nb}` : '');
@@ -554,7 +633,7 @@ function ui(){
 function post(){
   if(presenter || !pw || pw.closed) return;
   const nb = beatsOf(slides[cur]).length;
-  pw.postMessage({wm:'goto', i:cur, st: stepMode && nb ? `逐步 ${beat}/${nb}` : ''}, '*');
+  pw.postMessage({wm:'goto', i:cur, st: stepMode && nb ? `逐步 ${beat}/${nb}` : '', fs: !!document.fullscreenElement}, '*');
 }
 function show(i, silent, dir){
   i = Math.max(0, Math.min(slides.length-1, i));
@@ -574,13 +653,13 @@ function show(i, silent, dir){
     enter(nw, dir === undefined ? 1 : dir);
   }
   ui(); track();
-  notesEl.innerHTML = noteHtml(cur);
-  notesEl.scrollTop = 0;
+  if(i !== prev){ notesEl.innerHTML = noteHtml(cur); notesEl.scrollTop = 0; }
   try{ history.replaceState(null,'','#'+(cur+1)); }catch(e){}
   if(presenter){
-    mini(document.getElementById('pv-cur'), cur);
-    mini(document.getElementById('pv-next'), cur+1);
-    const pn = document.getElementById('pv-notes'); pn.innerHTML = noteHtml(cur); pn.scrollTop = 0;
+    if(i !== prev){
+      minis();
+      const pn = document.getElementById('pv-notes'); pn.innerHTML = noteHtml(cur); pn.scrollTop = 0;
+    }
     if(!silent) stepTxt = '';
     document.getElementById('pv-cnt').textContent = (cur+1) + ' / ' + slides.length + (stepTxt ? '　' + stepTxt : '');
     if(!silent && window.opener && !window.opener.closed) window.opener.postMessage({wm:'goto', i:cur}, '*');
@@ -647,22 +726,94 @@ function sizeGrid(){
     const m = b.querySelector('.mini'); if(m) m.style.transform = `scale(${w/1280})`;
   });
 }
-function openPresenter(){
-  pw = window.open(location.href.split('#')[0].split('?')[0] + '?presenter#' + (cur+1), 'wm-presenter', 'width=1200,height=800');
+function openPresenter(on){   // on：講者視窗要放的螢幕（ScreenDetailed）；沒有就由瀏覽器決定位置
+  const place = on && on.availWidth;
+  if(pw && !pw.closed){
+    try{ if(place){ pw.moveTo(on.availLeft, on.availTop); pw.resizeTo(on.availWidth, on.availHeight); } pw.focus(); }catch(e){}
+    post(); return pw;
+  }
+  pw = window.open(location.href.split('#')[0].split('?')[0] + '?presenter#' + (cur+1), 'wm-presenter',
+    place ? `left=${on.availLeft},top=${on.availTop},width=${on.availWidth},height=${on.availHeight}` : 'width=1200,height=800');
+  return pw;
 }
-function fullscreen(){
-  if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+function fullscreen(target){   // target：要全螢幕的螢幕（ScreenDetailed），省略就是視窗所在的螢幕。回傳是否成功
+  if(document.fullscreenElement){ document.exitFullscreen(); return Promise.resolve(true); }
+  const el = document.documentElement;
+  if(!el.requestFullscreen) return Promise.resolve(false);
+  let p;
+  try{ p = el.requestFullscreen(target && target.availWidth ? {screen: target} : undefined); }catch(e){ return Promise.resolve(false); }
+  return Promise.resolve(p).then(()=>true, ()=>false);
+}
+
+/* ── 投影：投影片在另一個螢幕全螢幕，講者視窗留在講者面前 ──
+   用 Window Management API（Chromium 系瀏覽器，需要「視窗管理」權限）。
+   沒有這個 API、只有一個螢幕或權限被拒時，退回「開講者視窗＋提示手動全螢幕」。 */
+async function getScreens(){
+  if(scr || !('getScreenDetails' in window)) return scr;
+  try{ scr = await window.getScreenDetails(); }catch(e){ scr = null; }
+  return scr;
+}
+const sameScreen = (a, b) => a === b || (a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height);
+function pickScreens(sd){     // {show: 投影片用的螢幕, me: 講者面前的螢幕}；不足兩個螢幕時回傳 null
+  if(!sd || !sd.screens || sd.screens.length < 2) return null;
+  const all = [...sd.screens], here = sd.currentScreen;
+  const inner = all.find(s=>s.isInternal);      // 筆電自己的螢幕留給講者
+  const show = inner ? (all.find(s=>!s.isInternal && !sameScreen(s, here)) || all.find(s=>!s.isInternal))
+                     : all.find(s=>!sameScreen(s, here));
+  return show ? {show, me: inner || here} : null;
+}
+async function project(){
+  if(document.fullscreenElement){ document.exitFullscreen(); return; }     // 再按一次：結束全螢幕
+  const sd = await getScreens(), pick = pickScreens(sd);
+  if(!pick){
+    const w = openPresenter();
+    tip((sd ? '只偵測到一個螢幕。接上投影機並設成「延伸桌面」（不是鏡像）後再按 P。'
+            : '這個瀏覽器不能自動安排兩個螢幕，或沒有取得「視窗管理」權限。')
+      + (w ? '講者視窗已開啟：' : '講者視窗被瀏覽器擋下，請按 S 開啟；')
+      + '把這個投影片視窗拖到投影螢幕後按 F 全螢幕，講者視窗留在你面前。', 14000);
+    return;
+  }
+  // 順序不能換：先在投影螢幕全螢幕，再開講者視窗；同一次按鍵瀏覽器才會兩個都放行
+  if(!await fullscreen(pick.show)){
+    tip('已取得螢幕資訊，請再按一次 P。（瀏覽器要求全螢幕必須緊接在按鍵之後。）', 9000);
+    return;
+  }
+  if(!openPresenter(pick.me)) tip('講者視窗被瀏覽器擋下：請允許這個網站開啟彈出式視窗，再按 S。', 12000);
+}
+function askFs(){             // 講者視窗：請投影片視窗進入或結束全螢幕
+  const o = window.opener;
+  if(!o || o.closed){ tip('找不到投影片視窗：請回到投影片視窗，重新按 S 或 P。'); return; }
+  // 把這次按鍵的「可以全螢幕」資格轉交給投影片視窗（capability delegation）；不支援時改由對方提示
+  try{ o.postMessage({wm:'fs'}, {targetOrigin: location.origin, delegate: 'fullscreen'}); }
+  catch(e){ o.postMessage({wm:'fs'}, '*'); }
 }
 addEventListener('message', e=>{
   const d = e.data; if(!d || !d.wm) return;
+  if(location.protocol !== 'file:' && e.origin !== location.origin) return;
   if(presenter){
-    if(d.wm === 'goto'){ stepTxt = d.st || ''; show(d.i, true); }
+    if(d.wm === 'goto'){ stepTxt = d.st || ''; mainFs = !!d.fs; show(d.i, true); tools(); }
+    else if(d.wm === 'tip') tip(d.t, 12000);
     return;
   }
   if(e.source && e.source !== window) pw = e.source;   // 主視窗重新整理後仍能回報給講者視窗
   if(d.wm === 'goto') show(d.i, true);
   else if(d.wm === 'nav'){ if(d.d > 0) next(); else prev(); post(); }
+  else if(d.wm === 'hello') post();
+  else if(d.wm === 'fs'){
+    if(document.fullscreenElement){ document.exitFullscreen(); return; }
+    let target = null;                                  // 講者視窗所在螢幕以外的那一個
+    try{
+      if(scr && pw){
+        const x = pw.screenX + 40, y = pw.screenY + 40;
+        target = [...scr.screens].find(s=>!(x >= s.left && x < s.left + s.width && y >= s.top && y < s.top + s.height)) || null;
+      }
+    }catch(err){}
+    fullscreen(target).then(ok=>{
+      if(!ok && pw && !pw.closed) pw.postMessage({wm:'tip', t:'瀏覽器不允許由另一個視窗啟動全螢幕。請點一下投影片視窗，再按 F（兩個螢幕時按 P）。'}, '*');
+    });
+  }
 });
+document.addEventListener('fullscreenchange', ()=>{ if(!presenter){ tools(); post(); } });
 addEventListener('keydown', e=>{
   if(e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
@@ -678,11 +829,17 @@ addEventListener('keydown', e=>{
   else if(k==='m'||k==='M'){ if(!presenter) cycleMotion(); }
   else if(k==='z'||k==='Z'){ if(!presenter) zoomMain(); }
   else if(k==='f'||k==='F') fullscreen();
+  else if(k==='p'||k==='P'){ if(presenter) askFs(); else project(); }
+  else if(k==='l'||k==='L'){ if(presenter) toggleLayout(); }
+  else if(k==='-'||k==='_'){ if(presenter || document.body.classList.contains('notes')) setSize(-1); }
+  else if(k==='='||k==='+'){ if(presenter || document.body.classList.contains('notes')) setSize(1); }
   else if(k==='Escape'){ if(zoomEl) unzoom(); else document.body.classList.remove('grid'); }
 });
-addEventListener('resize', ()=>{ fit(); if(presenter) show(cur, true); if(document.body.classList.contains('grid')) sizeGrid(); });
+addEventListener('resize', ()=>{ fit(); if(presenter) minis(); if(document.body.classList.contains('grid')) sizeGrid(); });
 addEventListener('beforeprint', ()=>{ unzoom(true); cancelCounts(); });
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) cancelCounts(); });
+const ACT = {smaller: ()=>setSize(-1), larger: ()=>setSize(1), extra: toggleExtra, height: cycleHeight};
+document.querySelectorAll('[data-act]').forEach(b=>{ b.onclick = e=>{ e.stopPropagation(); ACT[b.dataset.act](); }; });
 if(!presenter){
   document.getElementById('viewport').addEventListener('click', e=>{
     if(zoomEl){ unzoom(); return; }
@@ -698,7 +855,11 @@ if(!presenter){
   const on = (id, fn)=>{ document.getElementById(id).onclick = e=>{ e.stopPropagation(); fn(); }; };
   on('b-prev', prev); on('b-next', next); on('b-step', toggleStep); on('b-motion', cycleMotion);
   on('b-notes', toggleNotes); on('b-grid', toggleGrid); on('b-pres', openPresenter); on('b-full', fullscreen);
-  on('b-print', ()=>print());
+  on('b-proj', project); on('b-print', ()=>print());
+  // 已經給過「視窗管理」權限時先把螢幕資訊備好，按 P 才不必等
+  if(navigator.permissions && 'getScreenDetails' in window){
+    try{ navigator.permissions.query({name:'window-management'}).then(st=>{ if(st.state === 'granted') getScreens(); }, ()=>{}); }catch(e){}
+  }
 }else{
   document.body.classList.add('presenter');
   document.title = '講者視窗｜' + document.title;
@@ -706,11 +867,14 @@ if(!presenter){
   document.getElementById('pv-reset').onclick = ()=>{ t0 = Date.now(); };
   document.getElementById('pv-prev').onclick = ()=>nav(-1);
   document.getElementById('pv-next-b').onclick = ()=>nav(1);
+  document.getElementById('pv-layout').onclick = toggleLayout;
+  document.getElementById('pv-fs').onclick = askFs;
+  if(window.opener && !window.opener.closed) window.opener.postMessage({wm:'hello'}, '*');   // 請主視窗回報目前的頁次與狀態
   t0 = Date.now();
   setInterval(()=>{ const s = Math.floor((Date.now()-t0)/1000); clock.textContent = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }, 500);
 }
 const start = parseInt((location.hash||'').slice(1), 10);
-fit(); show(isNaN(start) ? 0 : start-1, true);
+tools(); fit(); show(isNaN(start) ? 0 : start-1, true);
 })();
 """
 
@@ -721,7 +885,8 @@ def build_html(deck, path, title, subtitle):
     notes, cum = [], 0.0
     for s in deck:
         cum += s.mins
-        notes.append(dict(title=s.title, mins=(f'{s.mins:g}' if s.mins else ''), cum=str(int(cum + 0.5)), text=s.notes))
+        notes.append(dict(title=s.title, mins=(f'{s.mins:g}' if s.mins else ''), cum=str(int(cum + 0.5)), text=s.notes,
+                          deep=getattr(s, 'deep', ''), view=getattr(s, 'view', '')))
     notes_json = json.dumps(notes, ensure_ascii=False).replace('</', '<\\/')
     doc = f"""<!DOCTYPE html>
 <html lang="zh-Hant-TW">
@@ -736,22 +901,27 @@ def build_html(deck, path, title, subtitle):
 {body}
 </div></div>
 <div id="notes" aria-live="polite"></div>
+<div id="notes-tools" class="fz"><span>字級</span><button data-act="smaller" aria-label="縮小講稿字級" title="縮小（−）">A−</button><output>20</output><button data-act="larger" aria-label="放大講稿字級" title="放大（＋）">A＋</button><button data-act="extra" aria-pressed="true" title="顯示或隱藏「深入說明」與「我的見解」">補充</button><button data-act="height" title="講稿區高度：三段切換">高度</button></div>
+<div id="tip" role="status"></div>
 <div id="grid"></div>
 <div id="hud">
  <button id="b-prev" aria-label="上一張">←</button><span id="cnt"></span><button id="b-next" aria-label="下一張">→</button>
  <span id="sec"></span>
  <span class="sp"></span>
- <span class="keys">← → 換頁　B 逐步　M 動態　Z 放大圖　N 講稿　S 講者視窗　G 總覽　F 全螢幕</span>
+ <span class="keys">← → 換頁　B 逐步　M 動態　Z 放大圖　N 講稿　S 講者視窗　P 投影　G 總覽　F 全螢幕</span>
  <button id="b-step" aria-pressed="false" title="逐步顯示：每按一次出現一段（B）">逐步</button><button id="b-motion" title="動態：完整／節制／關閉（M）">動態</button>
- <button id="b-notes">講稿</button><button id="b-pres">講者視窗</button><button id="b-grid">總覽</button>
- <button id="b-full">全螢幕</button><button id="b-print">列印／存 PDF</button>
+ <button id="b-notes" title="這一張的講稿（N）；打開後可調字級">講稿</button><button id="b-pres" title="另開講者視窗：講稿、計時、下一張（S）">講者視窗</button><button id="b-proj" title="投影：投影片在另一個螢幕全螢幕，講者視窗留在這裡（P）">投影</button><button id="b-grid">總覽</button>
+ <button id="b-full">全螢幕</button><button id="b-print" title="列印或另存 PDF">列印</button>
 </div>
 <div id="bar"></div>
 <div id="pv">
  <div class="top"><b id="pv-clock">00:00</b><button id="pv-reset">計時歸零</button><span id="pv-cnt"></span>
-  <span style="flex:1"></span><button id="pv-prev">← 上一張</button><button id="pv-next-b">下一張 →</button></div>
- <div class="side"><div class="lab">目前</div><div class="frame" id="pv-cur"></div></div>
- <div class="side"><div class="lab">下一張</div><div class="frame" id="pv-next"></div></div>
+  <span class="gap"></span>
+  <span class="fz"><span>字級</span><button data-act="smaller" aria-label="縮小講稿字級" title="縮小（−）">A−</button><output>24</output><button data-act="larger" aria-label="放大講稿字級" title="放大（＋）">A＋</button><button data-act="extra" aria-pressed="true" title="顯示或隱藏「深入說明」與「我的見解」">補充</button></span>
+  <button id="pv-layout" title="切換版面：講稿優先或投影片優先（L）">版面</button><button id="pv-fs" title="讓投影片視窗進入或結束全螢幕（P）">投影片全螢幕</button>
+  <button id="pv-prev">← 上一張</button><button id="pv-next-b">下一張 →</button></div>
+ <div class="side cur"><div class="lab">目前</div><div class="frame" id="pv-cur"></div></div>
+ <div class="side nxt"><div class="lab">下一張</div><div class="frame" id="pv-next"></div></div>
  <div id="pv-notes"></div>
 </div>
 <script type="application/json" id="notes-data">{notes_json}</script>

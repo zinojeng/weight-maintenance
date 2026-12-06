@@ -129,6 +129,7 @@ class Slide:
         self.kind, self.layout = kind, layout
         self.kicker, self.title, self.source = kicker, title, source
         self.notes, self.mins, self.section = notes.strip(), mins, section
+        self.deep = self.view = ''   # 講稿的補充段落（深入說明、我的見解），由 insights.py 填入，不計入時間
         self.items = []
         self.cur_beat = None      # 設成整數後，之後加入的圖元都屬於這一拍（見 motion.py）
         self.cur_role = None      # 設成字串後，之後加入的圖元都用這種進場方式

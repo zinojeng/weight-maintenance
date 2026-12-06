@@ -22,6 +22,7 @@ sys.path.insert(0, HERE)
 
 from deck import build_deck, TITLE, SUBTITLE, EN_TITLE, TAGLINE, TALK_MIN, CORE_MIN, PACE  # noqa: E402
 from engine import check  # noqa: E402
+from insights import attach  # noqa: E402
 from motion import plan_deck  # noqa: E402
 from out_html import build_html  # noqa: E402
 from out_pptx import build_pptx  # noqa: E402
@@ -41,6 +42,9 @@ def write_script(deck, path):
     n_chars = sum(len(s.notes.replace('\n', '')) for s in deck if s.mins)
     lines += [f'主講投影片共 {sum(1 for s in deck if s.mins)} 張，完整版預估 {total:.0f} 分鐘，講稿約 {n_chars:,} 字；'
               f'各張時間依講稿字數換算（每分鐘 {PACE} 字）。', '',
+              '多數投影片在講稿之後另有「深入說明」與「我的見解」兩段補充，供備課與回答提問用，不計入時間。'
+              '「深入說明」交代講稿沒有細講的研究設計、估計目標與定義；「我的見解」是講者對這份證據的判讀，屬於推論。'
+              '內容寫在 [build/insights.py](build/insights.py)。', '',
               f'時間較短時，可略過標示「精簡路徑可略過」的 {sum(1 for s in deck if s.optional)} 張，約 {core:.0f} 分鐘。', '']
     cum, sec = 0.0, None
     for i, s in enumerate(deck, 1):
@@ -53,6 +57,10 @@ def write_script(deck, path):
             tag += '｜精簡路徑可略過'
         lines += [f'### {i}. {s.title}', '', f'*{tag}*', '']
         lines += [p for para in s.notes.split('\n') if para.strip() for p in (para.strip(), '')]
+        for label, text in (('深入說明', s.deep), ('我的見解', s.view)):
+            if text:
+                lines += [f'**{label}**（補充，不計入時間）', '']
+                lines += [p for para in text.split('\n') if para.strip() for p in (para.strip(), '')]
         if s.source:
             lines += [f'資料來源：{s.source}', '']
     with open(path, 'w', encoding='utf-8') as f:
@@ -60,7 +68,7 @@ def write_script(deck, path):
 
 
 def main():
-    deck = build_deck()
+    deck = attach(build_deck())   # 加上講稿的補充段落
     for w in check(deck):
         print('⚠', w)
     plan_deck(deck)          # 節拍與進場方式（兩種輸出共用）
