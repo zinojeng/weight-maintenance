@@ -1,6 +1,6 @@
 # 簡報引用原文圖表的出處與授權
 
-本資料夾的 15 張 PNG 由 `slides/build/crop_figures.py` 自原文 PDF（或 PMC 提供的原圖檔）裁出，供 `slides/build/deck.py` 使用。
+本資料夾的 18 張 PNG 由 `slides/build/crop_figures.py` 自原文 PDF（或 PMC 提供的原圖檔）裁出，供 `slides/build/deck.py` 使用。
 
 ## 處理方式
 
@@ -28,17 +28,20 @@
 | `jamaim-hba1c.png` | 同上 | Figure 3A | CC BY-NC-ND 4.0 | 同上 |
 | `slite-fig3ab.png` | Jensen SBK, et al. eClinicalMedicine 2024;69:102475. doi:10.1016/j.eclinm.2024.102475 | Figure 3A–B | CC BY-NC-ND 4.0 | S-LiTE 停治後一年：曾接受運動介入者回升較少 |
 | `slite-design.png` | 同上 | Figure 1（節錄設計示意部分） | CC BY-NC-ND 4.0 | 同上 |
+| `maintain-design-fig1.png` | Horn DB, et al. Obesity 2025. doi:10.1002/oby.70014（SURMOUNT-MAINTAIN 設計論文） | Figure 1 | CC BY | MAINTAIN 詳解｜救援治療的規則：誰、何時、用什麼劑量 |
+| `embraze-fig2b.png` | Pratley RE, et al. Nat Med 2026;32:2673–8. doi:10.1038/s41591-026-04440-4（EMBRAZE） | Fig. 2b（節錄 b 分圖） | CC BY 4.0 | 肌肉專題｜EMBRAZE：停藥 8 週，lean mass 回升而肌力未跟上 |
+| `trex-fig3.png` | Green DJ, et al. Nat Med 2026. doi:10.1038/s41591-026-04752-5（T-REx） | Fig. 3（a–d 全圖） | CC BY-NC-ND 4.0 | 肌肉專題｜T-REx：用藥期間加阻力訓練，肌量仍下降、肌力上升 |
 
 ## 使用前請留意
 
-- **CC BY／CC BY 4.0**（STEP 1 延伸、STEP 5、ATTAIN-MAINTAIN、DiRECT 五年、Ceriello）：可再利用，須標示出處與授權；簡報已逐圖標示。
-- **CC BY-NC-ND 4.0**（SURPASS-1 停藥追蹤、SURMOUNT-4 事後分析、S-LiTE 停治後追蹤，共 6 張）：只限非商業使用，且不得改作。
+- **CC BY／CC BY 4.0**（STEP 1 延伸、STEP 5、ATTAIN-MAINTAIN、DiRECT 五年、Ceriello、SURMOUNT-MAINTAIN 設計論文、EMBRAZE）：可再利用，須標示出處與授權；簡報已逐圖標示。`embraze-fig2b.png` 只取 Fig. 2 的 b 分圖，CC BY 4.0 允許節錄，圖下已註明。
+- **CC BY-NC-ND 4.0**（SURPASS-1 停藥追蹤、SURMOUNT-4 事後分析、S-LiTE 停治後追蹤、T-REx，共 7 張）：只限非商業使用，且不得改作。`trex-fig3.png` 是整張 Fig. 3，沒有裁出局部。
   - 學術演講、院內教學屬非商業使用。若簡報會用在廠商贊助的場次、收費課程或出版品，請先取得出版者授權，或改用依數值重繪的版本。
   - 其中 `jamaim-*.png`（各取多分圖中的 A 圖）與 `slite-design.png`（節錄 Figure 1 的一部分）是從原圖裁出局部。裁切是否構成「改作」各方解讀不一；若主辦單位要求嚴格，請改放整張原圖或向出版者確認。
 - 授權條款依各文章 PDF 首頁或文末的授權聲明登錄；若出版者日後更改授權，以出版者網頁為準。
 
 ## 依數值重繪、未裁原圖的研究
 
-SURMOUNT-4（JAMA 2024）、SURMOUNT-MAINTAIN（Lancet 2026，含 Appendix 2 Table S4）、COURAGE（Lancet 2026）、Look AHEAD（Obesity 2014、Diabetes Care 2016）、STEP 4（JAMA 2021）、STEP 1（NEJM 2021）、SELECT（Nat Med 2024）、SURMOUNT-1 三年（NEJM 2025）、Bunck 等（Diabetes Care 2009、2011）、Cleveland Clinic 目標試驗模擬（eClinicalMedicine 2026）。
+SURMOUNT-4（JAMA 2024）、SURMOUNT-MAINTAIN（Lancet 2026，含 Appendix 2 Table S4；ObesityWeek 2026 的 DXA 次研究與食慾量表報告，會議投影片由原作者保留權利，只取原圖已標示的數值）、COURAGE（Lancet 2026）、Look AHEAD（Obesity 2014、Diabetes Care 2016）、STEP 4（JAMA 2021）、STEP 1（NEJM 2021）、SELECT（Nat Med 2024）、SURMOUNT-1 三年（NEJM 2025）、Bunck 等（Diabetes Care 2009、2011）、Cleveland Clinic 目標試驗模擬（eClinicalMedicine 2026）、SURMOUNT-1 DXA 次研究（Diabetes Obes Metab 2025）、T-REx 的三項最大肌力（Nat Med 2026，Table 1）、S-LiTE 停治後的體組成（eClinicalMedicine 2024，Table S8）。
 
 重繪的圖只呈現論文內文、表格或補充資料已報告的時間點與估計值，沒有描繪中間的時間點。
