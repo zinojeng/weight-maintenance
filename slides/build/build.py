@@ -8,6 +8,11 @@
   WM_EA_FONT  PowerPoint 檔的中文字型，預設 Microsoft JhengHei；
               在 Keynote 或 LibreOffice 開啟時可改成 "PingFang TC"
   WM_OUT      輸出資料夾，預設 slides/
+  WM_PPT_MOTION  PowerPoint 的動態：auto（預設，換頁後依節拍自動淡入）、
+              click（每按一次出現一拍）、off（不加轉場與動畫）。
+              不論設定為何，都會另外輸出一份沒有動畫的 -static.pptx。
+
+動態（節拍、進場方式、時間與曲線）的規則寫在 MOTION.md。
 """
 import os
 import sys
@@ -17,6 +22,7 @@ sys.path.insert(0, HERE)
 
 from deck import build_deck, TITLE, SUBTITLE, EN_TITLE, TAGLINE, TALK_MIN, CORE_MIN, PACE  # noqa: E402
 from engine import check  # noqa: E402
+from motion import plan_deck  # noqa: E402
 from out_html import build_html  # noqa: E402
 from out_pptx import build_pptx  # noqa: E402
 from out_site import build_index, build_notes  # noqa: E402
@@ -57,7 +63,9 @@ def main():
     deck = build_deck()
     for w in check(deck):
         print('⚠', w)
+    plan_deck(deck)          # 節拍與進場方式（兩種輸出共用）
     build_pptx(deck, os.path.join(OUT, NAME + '.pptx'), TITLE, SUBTITLE)
+    build_pptx(deck, os.path.join(OUT, NAME + '-static.pptx'), TITLE, SUBTITLE, motion='off')
     build_html(deck, os.path.join(OUT, NAME + '.html'), TITLE, SUBTITLE)
     write_script(deck, os.path.join(OUT, 'speaker-notes.md'))
     build_index(deck, os.path.join(OUT, 'index.html'), TITLE, SUBTITLE, EN_TITLE, TAGLINE)

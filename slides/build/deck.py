@@ -58,13 +58,41 @@ def ev_tag(s, kind, extra=''):
     chip(s, MX + CW - w, 20, lab, fill=fill, color=col, size=11.5, padx=12)
 
 
+SEGMENTS = [('一', '停藥後的歷程與機轉'), ('二', '維持策略的隨機試驗'), ('三', '糖尿病與心代謝'),
+            ('四', '代謝變化：指標與時序'), ('五', '體組成與生活型態介入'), ('六', '臨床應用')]
+
+
+def path(s, pts, color, w=5, start=0, seg_ms=140):
+    """折線（近似曲線）：各段依序描出。start 是這條線在所屬節拍內的起始時間（ms）。回傳描完的時間。"""
+    for k in range(len(pts) - 1):
+        it = s.line(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], color=color, w=w)
+        it.update(role='trace', dl=start + k * seg_ms, du=seg_ms)
+    return start + (len(pts) - 1) * seg_ms
+
+
 def divider(no, title, sub, notes, section):
+    """分段頁：三點主題、段落編號與時間、大字標題、右上的大編號，以及「現在講到哪一段」的進度列"""
     s = Slide(kind='dark', layout='section', title=title, notes=notes, mins=0.2, section=section)
+    s.autoplay = True                     # 逐步模式下這一張仍自動進場，不必多按
+    idx = [k for k, _ in SEGMENTS].index(no)
+    s.cur_beat = 1
+    s.text(864, 66, 360, 210, f'{idx + 1:02d}', size=150, color='deep2', bold=True, align='r', valign='b',
+           lh=150).update(role='live')
     for i, c in enumerate(['tealL', 'amberL', 'coralL']):
-        s.oval(MX + i * 24, 226, 14, 14, fill=c)
-    it = s.text(MX, 258, 900, 26, f'第 {no} 段', size=15, color='tealL', bold=True)
+        s.oval(MX + i * 24, 226, 14, 14, fill=c).update(role='pop', dl=120 + i * 90)
+    it = s.text(MX, 258, 760, 26, f'第 {no} 段', size=15, color='tealL', bold=True)
+    it.update(dl=300)
     s.seg_labels = [(it, f'第 {no} 段｜約 {{}} 分鐘', section)]   # 分鐘數在 build_deck 結尾依各張 mins 填入
-    s.text(MX, 392, 1060, 70, sub, size=20, color='mut')
+    s.cur_beat = 2
+    s.text(MX, 392, 1060, 70, sub, size=20, color='mut').update(da=260)
+    gap = 14
+    bw = (CW - gap * (len(SEGMENTS) - 1)) / len(SEGMENTS)
+    for i, (_, name) in enumerate(SEGMENTS):
+        x = MX + i * (bw + gap)
+        fill = 'teal' if i < idx else ('amberL' if i == idx else 'deep2')
+        s.rect(x, 566, bw, 5, fill=fill, r=2.5).update(role='barx', da=420, dl=i * 70)
+        s.text(x, 580, bw, 20, name, size=11.5, color='white' if i == idx else 'mut',
+               bold=i == idx).update(da=420, dl=i * 70 + 60)
     return s
 
 
@@ -1154,22 +1182,38 @@ def build_deck():
 各位好。今天的主題是減重達標之後的體重維持與代謝健康管理。
 GLP-1 與 GIP／GLP-1 受體促效劑讓 15% 到 20% 以上的減重成為常態，臨床問題也隨之由「如何減重」轉向「如何維持」：可否停藥、可否降低劑量、可否改用口服製劑。
 接下來我依研究設計整理截至 2026 年 12 月的隨機試驗、延伸追蹤與觀察性研究，包含今年 ADA、EASD、ENDO 與 ObesityWeek 發表的資料，並說明每一項證據能回答與不能回答的問題。""")
-    s.text(MX, 158, 600, 24, '肥胖症藥物治療 · 體重維持期', size=14, color='tealL', bold=True)
-    s.text(MX, 300, 600, 90, SUBTITLE, size=24, color='white', lh=33)
-    s.text(MX, 404, 600, 56, EN_TITLE, size=14.5, color='mut', lh=21)
-    s.text(MX, 612, 1100, 24, TAGLINE, size=12.5, color='mut')
-    # 主視覺：減重後的四種策略
-    s.line(700, 210, 900, 440, color='white', w=5)
-    paths = [(456, 'tealL', '續用原劑量'), (400, 'amberL', '降低劑量'), (344, 'mut', '轉換口服'), (288, 'coralL', '停藥')]
-    for yy, c, lab in paths:
-        s.line(900, 440, 1100, yy, color=c, w=5)
-    s.oval(691, 201, 18, 18, fill='white')
-    s.oval(891, 431, 18, 18, fill='white')
-    for yy, c, lab in paths:
-        s.oval(1091, yy - 9, 18, 18, fill=c)
-        s.text(1120, yy - 14, 120, 28, lab, size=15, color=c, bold=True, valign='m')
+    s.autoplay = True
+    # 第一拍：文字。大標題由輸出程式另外處理（由遮罩後升起）
+    s.cur_beat = 1
+    s.text(MX, 122, 600, 24, '肥胖症藥物治療 · 體重維持期', size=14, color='tealL', bold=True)
+    s.text(MX, 304, 600, 90, SUBTITLE, size=24, color='white', lh=33).update(dl=140)
+    s.text(MX, 404, 600, 56, EN_TITLE, size=14.5, color='mut', lh=21).update(dl=240)
+    # 第二拍：主視覺的前半，治療期間的體重軌跡（示意，非試驗數據）
+    s.cur_beat = 2
+    for gy in (210, 268, 326, 384, 440):
+        s.line(690, gy, 1104, gy, color='deep2', w=1.5).update(role='fade')
+    s.line(900, 196, 900, 470, color='mut', w=1.5, dash=True).update(da=820)
     s.text(660, 168, 100, 24, '治療前', size=13, color='mut', align='c')
-    s.text(850, 462, 100, 24, '達標', size=13, color='mut', align='c')
+    s.oval(691, 201, 18, 18, fill='white').update(role='pop', da=60)
+    drop = [(700, 210), (740, 323), (780, 383), (820, 415), (860, 431), (900, 440)]   # 先快後慢的下降
+    t_drop = path(s, drop, 'white', start=160, seg_ms=150)
+    s.oval(891, 431, 18, 18, fill='white').update(role='pop', dl=t_drop - 60)
+    s.text(850, 478, 100, 24, '達標', size=13, color='mut', align='c').update(dl=t_drop)
+    # 第三拍：達標之後的四種策略，依序展開
+    s.cur_beat = 3
+    paths = [(456, 'tealL', '續用原劑量'), (400, 'amberL', '降低劑量'), (344, 'mut', '轉換口服'), (288, 'coralL', '停藥')]
+    after = t_drop - 170 + 60             # 與第二拍的間隔是 170 ms；軌跡描完後再展開
+    for j, (yy, c, lab) in enumerate(paths):
+        pts = [(900 + 200 * t, 440 + (yy - 440) * f) for t, f in ((0, 0), (.25, .506), (.5, .777), (.75, .922), (1, 1))]
+        end = path(s, pts, c, start=j * 130, seg_ms=110)
+        for it in s.items[-4:]:
+            it['da'] = after
+        s.oval(1091, yy - 9, 18, 18, fill=c).update(role='pop', da=after, dl=end - 60)
+        s.text(1120, yy - 14, 120, 28, lab, size=15, color=c, bold=True, valign='m').update(da=after, dl=end)
+    s.text(700, 508, 404, 20, '示意圖：減重達標後的四種策略，非試驗數據', size=11.5, color='mut',
+           align='r').update(da=after, dl=900)
+    s.line(MX, 590, MX + CW, 590, color='deep2', w=1.5).update(role='draw')
+    s.text(MX, 606, 1100, 24, TAGLINE, size=12.5, color='mut').update(dl=200)
     D.append(s)
 
     # ───────────────────────── 學習目標與大綱 ─────────────────────────

@@ -5,8 +5,8 @@ import json
 
 from engine import PAL, W, H, MX, CW
 
-TITLE_BOX = {'content': (MX, 46, CW, 62), 'title': (MX, 196, 620, 92), 'section': (MX, 296, 1100, 78)}
-TITLE_SIZE = {'content': 28, 'title': 52, 'section': 38}
+TITLE_BOX = {'content': (MX, 46, CW, 62), 'title': (MX, 160, 660, 122), 'section': (MX, 296, 1100, 78)}
+TITLE_SIZE = {'content': 28, 'title': 72, 'section': 40}
 JUST = {'t': 'flex-start', 'm': 'center', 'b': 'flex-end'}
 TALIGN = {'l': 'left', 'c': 'center', 'r': 'right'}
 
@@ -39,6 +39,15 @@ def box(it):
     return f"left:{it['x']:.1f}px;top:{it['y']:.1f}px;width:{it['w']:.1f}px;height:{it['h']:.1f}px"
 
 
+def av(it):
+    """動態用的 class、屬性與延遲變數（節拍規劃見 motion.py）"""
+    if 'b' not in it:
+        return '', '', ''
+    dur = f";--u:{it['du']}ms" if 'du' in it else ''
+    return (f" a a-{it['role']}", f' data-b="{it["b"]}" data-d="{it["d"]}" data-r="{it["r"]}"',
+            f";--d:{it['d']}ms;--r:{it['r']}ms{dur}")
+
+
 def r_text(it):
     ps = []
     for q in it['paras']:
@@ -47,27 +56,34 @@ def r_text(it):
               f"margin-bottom:{q['after']}px")
         cls = ' class="b"' if q['bullet'] else ''
         ps.append(f'<p{cls} style="{st}">{runs_html(q["runs"], q["color"])}</p>')
-    return f'<div class="t" style="{box(it)};justify-content:{JUST[it["valign"]]}">{"".join(ps)}</div>'
+    ac, aa, avar = av(it)
+    return (f'<div class="t{ac}"{aa} style="{box(it)};justify-content:{JUST[it["valign"]]}{avar}">'
+            f'{"".join(ps)}</div>')
 
 
 def r_rect(it):
     st = f"{box(it)};background:{c(it['fill'])};border-radius:{it.get('r', 0):.1f}px"
     if it.get('stroke'):
         st += f";border:{it['sw']}px solid {c(it['stroke'])}"
-    return f'<div class="r" style="{st}"></div>'
+    ac, aa, avar = av(it)
+    return f'<div class="r{ac}"{aa} style="{st}{avar}"></div>'
 
 
 def r_oval(it):
-    return f'<div class="r" style="{box(it)};background:{c(it["fill"])};border-radius:50%"></div>'
+    ac, aa, avar = av(it)
+    return f'<div class="r{ac}"{aa} style="{box(it)};background:{c(it["fill"])};border-radius:50%{avar}"></div>'
 
 
 def r_chev(it):
-    return f'<div class="r chev" style="{box(it)};background:{c(it["fill"])}"></div>'
+    ac, aa, avar = av(it)
+    return f'<div class="r chev{ac}"{aa} style="{box(it)};background:{c(it["fill"])}{avar}"></div>'
 
 
 def r_line(it):
     dash = f' stroke-dasharray="{it["w"] * 3:g} {it["w"] * 3:g}"' if it.get('dash') else ''
-    return (f'<svg class="ln" viewBox="0 0 {W} {H}" aria-hidden="true"><line x1="{it["x1"]:.1f}" y1="{it["y1"]:.1f}" '
+    ac, aa, avar = av(it)
+    return (f'<svg class="ln{ac}"{aa} style="{avar.lstrip(";")}" viewBox="0 0 {W} {H}" aria-hidden="true">'
+            f'<line pathLength="1" x1="{it["x1"]:.1f}" y1="{it["y1"]:.1f}" '
             f'x2="{it["x2"]:.1f}" y2="{it["y2"]:.1f}" stroke="{c(it["color"])}" stroke-width="{it["w"]}" '
             f'stroke-linecap="{"butt" if it.get("dash") else "round"}"{dash}/></svg>')
 
@@ -77,7 +93,8 @@ def r_image(it):
     mime = 'image/jpeg' if ext in ('jpg', 'jpeg') else 'image/png'
     with open(it['path'], 'rb') as f:
         data = base64.b64encode(f.read()).decode('ascii')
-    return (f'<img class="im" style="{box(it)}" alt="{html.escape(it.get("alt", ""), quote=True)}" '
+    ac, aa, avar = av(it)
+    return (f'<img class="im{ac}"{aa} style="{box(it)}{avar}" alt="{html.escape(it.get("alt", ""), quote=True)}" '
             f'src="data:{mime};base64,{data}">')
 
 
@@ -107,6 +124,7 @@ def r_chart(it):
             f'<span><i style="background:{c(s.get("color") or s["colors"][0])}"></i>{esc(s["name"])}</span>'
             for s in it['series'])
         parts.append(f'<div class="lg" style="left:0;top:0;width:{w}px">{items}</div>')
+    k = 0
     for ci, cat in enumerate(it['cats']):
         gx = ci * gw + (gw - inner) / 2
         for si, s in enumerate(it['series']):
@@ -116,17 +134,19 @@ def r_chart(it):
             yv = ypos(v)
             by, bh = (yv, zero - yv) if v >= 0 else (zero, yv - zero)
             bh = max(bh, 2)
-            parts.append(f'<div class="bar" style="left:{bx:.1f}px;top:{by:.1f}px;width:{bw:.1f}px;'
-                         f'height:{bh:.1f}px;background:{c(col)}"></div>')
+            parts.append(f'<div class="bar{"" if v >= 0 else " neg"}" style="left:{bx:.1f}px;top:{by:.1f}px;'
+                         f'width:{bw:.1f}px;height:{bh:.1f}px;background:{c(col)};--i:{k}"></div>')
             ly = by - 27 if v >= 0 else by + bh + 3
-            parts.append(f'<div class="vl" style="left:{bx - 30:.1f}px;top:{ly:.1f}px;width:{bw + 60:.1f}px">'
+            parts.append(f'<div class="vl" style="left:{bx - 30:.1f}px;top:{ly:.1f}px;width:{bw + 60:.1f}px;--i:{k}">'
                          f'{fmt_val(it["fmt"], v)}</div>')
+            k += 1
         parts.append(f'<div class="cl" style="left:{ci * gw + 4:.1f}px;top:{top + plot_h + 8:.1f}px;'
                      f'width:{gw - 8:.1f}px">{esc(cat)}</div>')
     parts.append(f'<div class="zl" style="left:0;top:{zero:.1f}px;width:{w}px"></div>')
     alt = esc(it.get('alt', ''))
-    return (f'<div class="ch" role="img" aria-label="{alt}" style="left:{x0}px;top:{y0}px;width:{w}px;'
-            f'height:{h}px">{"".join(parts)}</div>')
+    ac, aa, avar = av(it)
+    return (f'<div class="ch{ac}"{aa} role="img" aria-label="{alt}" style="left:{x0}px;top:{y0}px;width:{w}px;'
+            f'height:{h}px{avar}">{"".join(parts)}</div>')
 
 
 def cell_html(text, size, color, bold):
@@ -157,9 +177,10 @@ def r_table(it):
             bold = ci == 0 and '**' not in val and '\n' not in val
             tds.append(f'<td style="background:{c(fill)};text-align:{TALIGN[it["align"][ci]]}">'
                        f'{cell_html(val, it["size"], "ink", bold)}</td>')
-        trs.append(f'<tr style="height:{it["row_h"]}px">{"".join(tds)}</tr>')
-    return (f'<table class="tb" style="left:{it["x"]}px;top:{it["y"]}px;width:{it["w"]}px">'
-            f'<colgroup>{cols}</colgroup><thead><tr style="height:{it["head_h"]}px">{"".join(ths)}</tr></thead>'
+        trs.append(f'<tr style="height:{it["row_h"]}px;--i:{ri + 1}">{"".join(tds)}</tr>')
+    ac, aa, avar = av(it)
+    return (f'<table class="tb{ac}"{aa} style="left:{it["x"]}px;top:{it["y"]}px;width:{it["w"]}px{avar}">'
+            f'<colgroup>{cols}</colgroup><thead><tr style="height:{it["head_h"]}px;--i:0">{"".join(ths)}</tr></thead>'
             f'<tbody>{"".join(trs)}</tbody></table>')
 
 
@@ -183,7 +204,10 @@ def slide_html(s, n, total):
     if s.layout != 'title':
         parts.append(f'<div class="pg" style="color:{c("mut" if dark else "slate")}">{n}</div>')
     cls = f'slide {s.kind} L-{s.layout}'
-    return f'<section class="{cls}" data-n="{n}" aria-label="第 {n} 張：{esc(s.title)}">{"".join(parts)}</section>'
+    auto = ' data-auto="1"' if getattr(s, 'autoplay', False) else ''
+    return (f'<section class="{cls}" data-n="{n}" data-nb="{getattr(s, "nb", 0)}"{auto} '
+            f'data-sec="{html.escape(s.section, quote=True)}" aria-label="第 {n} 張：{esc(s.title)}">'
+            f'{"".join(parts)}</section>')
 
 
 CSS = r"""
@@ -222,6 +246,74 @@ html,body{margin:0;height:100%;background:#071d22;color:#13272B;
 .tb td{border-bottom:1px solid #C9D5D6}
 .tb th:first-child{border-top-left-radius:10px}.tb th:last-child{border-top-right-radius:10px}
 
+/* ───────── 動態 ─────────
+   只有在程式替投影片加上 .anim 時才生效；列印、總覽縮圖與講者視窗一律是完成後的靜態畫面。
+   曲線與時間的出處見 build/MOTION.md。位置與縮放只用 transform，不動 left／top／width。 */
+:root{--out:cubic-bezier(.16,1,.3,1);--quint:cubic-bezier(.22,1,.36,1);--inout:cubic-bezier(.86,0,.14,1);
+ --draw:cubic-bezier(.65,0,.35,1);--pop:cubic-bezier(.34,1.45,.64,1)}
+.slide.anim.auto .a{--t:var(--d)}
+.slide.anim.step .a{--t:var(--r)}
+.slide.anim .a:not(.in){opacity:0;pointer-events:none}
+.slide.anim.step .a:not(.in){transition:opacity .16s linear}
+.slide.anim .a.in{animation:a-rise .56s var(--out) var(--t) both}
+.slide.anim .a-fade.in{animation-name:a-fade;animation-duration:.42s;animation-timing-function:linear}
+.slide.anim .a-pop.in{animation-name:a-pop;animation-duration:.36s;animation-timing-function:var(--pop)}
+.slide.anim .a-dot.in{animation-name:a-dot;animation-duration:.3s}
+.slide.anim .a-img.in{animation-name:a-img;animation-duration:.8s}
+.slide.anim .a-barx.in{animation-name:a-barx;animation-duration:.6s;transform-origin:0 50%}
+.slide.anim .a-barxr.in{animation-name:a-barx;animation-duration:.6s;transform-origin:100% 50%}
+.slide.anim .a-bary.in{animation-name:a-bary;animation-duration:.6s;transform-origin:50% 100%}
+.slide.anim .a-wipe.in{animation-name:a-wipe;animation-duration:.62s;animation-timing-function:var(--quint)}
+.slide.anim .a-live.in{animation:a-fade 1.2s linear var(--t) both,drift 16s ease-in-out 1.2s infinite alternate}
+.slide.anim .a-draw.in{animation:none;opacity:1}
+.slide.anim .a-draw.in line{stroke-dasharray:1;animation:a-draw .75s var(--draw) var(--t) both}
+.slide.anim .a-trace.in{animation:none;opacity:1}
+.slide.anim .a-trace.in line{stroke-dasharray:1;animation:a-draw var(--u,150ms) linear var(--t) both}
+.slide.anim .a-table.in{animation:none;opacity:1}
+.slide.anim .a-table.in tr{animation:a-row .5s var(--out) calc(var(--t) + var(--i) * 36ms) both}
+.slide.anim .a-chart.in{animation:a-fade .3s linear var(--t) both}
+.slide.anim .a-chart.in .bar{transform-origin:50% 100%;animation:a-bary .5s var(--out) calc(var(--t) + 150ms + var(--i) * 120ms) both}
+.slide.anim .a-chart.in .bar.neg{transform-origin:50% 0}
+.slide.anim .a-chart.in .vl{animation:a-fade .3s linear calc(var(--t) + 520ms + var(--i) * 120ms) both}
+.slide.anim h1{overflow:hidden}
+.slide.anim h1>span{display:block;animation:a-mask .7s var(--quint) 40ms both}
+.slide.anim.L-title h1>span,.slide.anim.L-section h1>span{animation-duration:.95s;animation-delay:.18s}
+.slide.anim .a.seen,.slide.anim .a.seen *,.slide.anim.still h1>span{animation:none!important}
+.num{font-variant-numeric:tabular-nums}
+@keyframes a-rise{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:none}}
+@keyframes a-fade{from{opacity:0}to{opacity:1}}
+@keyframes a-pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes a-dot{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes a-img{from{opacity:0;transform:scale(.975);filter:blur(5px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes a-barx{from{opacity:0;transform:scaleX(0)}12%{opacity:1}to{opacity:1;transform:none}}
+@keyframes a-bary{from{opacity:0;transform:scaleY(0)}12%{opacity:1}to{opacity:1;transform:none}}
+@keyframes a-wipe{from{opacity:0;clip-path:inset(0 100% 0 0)}8%{opacity:1}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes a-draw{from{stroke-dashoffset:1;opacity:0}5%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
+@keyframes a-row{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+@keyframes a-mask{from{transform:translate3d(0,115%,0)}to{transform:none}}
+@keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-10px,-6px,0) scale(1.025)}}
+/* 換頁：舊的一張淡出並略為位移，新的一張同時開始進場 */
+.slide.out{display:block;z-index:5;pointer-events:none;animation:s-out .2s cubic-bezier(.7,0,.84,0) both}
+.slide.out.back{animation-name:s-outb}
+@keyframes s-out{to{opacity:0;transform:translate3d(-18px,0,0)}}
+@keyframes s-outb{to{opacity:0;transform:translate3d(18px,0,0)}}
+/* 節制模式：每一拍只做短淡入，不位移、不描線、不跳數字 */
+body.calm .slide.anim .a.in:not(.seen){animation:a-fade .24s linear var(--t) both!important}
+body.calm .slide.anim .a.in *{animation:none!important}
+body.calm .slide.anim .a-draw.in line,body.calm .slide.anim .a-trace.in line{stroke-dasharray:none}
+body.calm .slide.anim h1>span{animation:a-fade .24s linear both}
+body.calm .slide.out{animation-name:s-fade}
+@keyframes s-fade{to{opacity:0}}
+/* 關閉：逐步顯示仍可用，但每一拍直接出現 */
+body.off .slide.anim .a.in,body.off .slide.anim .a.in *,body.off .slide.anim h1>span{animation:none!important}
+body.off .slide.anim .a,body.off .slide .im,body.off .scrim{transition:none!important}
+/* 原文圖：點一下推近，再點一下拉回 */
+.slide .im{cursor:zoom-in;transition:transform .5s var(--inout),box-shadow .5s var(--inout)}
+.slide .im.zoomed{z-index:41;cursor:zoom-out;background:#fff;box-shadow:0 30px 90px rgba(0,0,0,.5)}
+.scrim{left:0;top:0;width:1280px;height:720px;background:rgba(7,29,34,.84);opacity:0;transition:opacity .4s;z-index:40;cursor:zoom-out}
+.scrim.on{opacity:1}
+.mini .im{cursor:inherit}
+
 /* 控制列 */
 #hud{position:fixed;left:0;right:0;bottom:0;height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;
  background:rgba(7,29,34,.82);color:#cfe1e3;font-size:14px;transition:opacity .3s;z-index:20}
@@ -231,14 +323,19 @@ html,body{margin:0;height:100%;background:#071d22;color:#13272B;
 #hud .sp{flex:1}
 #hud .keys{opacity:.7;font-size:13px}
 #hud button,#cnt{white-space:nowrap}
-@media (max-width:980px){#hud .keys{display:none}}
+@media (max-width:1300px){#hud .keys{display:none}}
+@media (max-width:820px){#sec{display:none}}
 @media (max-width:640px){
  #hud{gap:6px;padding:0 8px;font-size:13px}
  #hud button{padding:6px 9px}
- #b-pres,#b-full{display:none}
+ #b-pres,#b-full,#b-step,#b-motion{display:none}
  #notes{font-size:17px;padding:14px 18px 60px}
 }
-#bar{position:fixed;left:0;bottom:0;height:3px;background:#5CCFC0;z-index:21;transition:width .2s}
+#bar{position:fixed;left:0;right:0;bottom:0;height:4px;display:flex;gap:3px;z-index:21;pointer-events:none}
+#bar span{position:relative;height:100%;background:rgba(255,255,255,.14);overflow:hidden;border-radius:2px}
+#bar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:#5CCFC0;transform-origin:0 50%;transform:scaleX(0);transition:transform .45s cubic-bezier(.16,1,.3,1)}
+#sec{opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+#hud button.onb{background:#5CCFC0;color:#06262b}
 #notes{position:fixed;left:0;right:0;bottom:0;height:34vh;background:#0c2a31;color:#e8f1f2;z-index:15;display:none;
  padding:18px 28px 60px;overflow:auto;font-size:20px;line-height:1.75;border-top:2px solid #5CCFC0}
 #notes h2{margin:0 0 8px;font-size:15px;font-weight:700;color:#5CCFC0;letter-spacing:.04em}
@@ -276,6 +373,7 @@ body.presenter #pv{position:fixed;left:0;top:0;right:0;bottom:0;display:grid;gri
  #hud,#bar,#notes,#grid,#pv{display:none!important}
  #viewport{position:static;overflow:visible}
  #stage{position:static;transform:none!important;width:auto;height:auto}
+ .slide .a,.slide .a *,.slide h1>span{animation:none!important;opacity:1!important}
  .slide{display:block!important;position:relative;page-break-after:always;break-after:page;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
@@ -286,10 +384,140 @@ JS = r"""
 const NOTES = JSON.parse(document.getElementById('notes-data').textContent);
 const slides = [...document.querySelectorAll('#stage > .slide')];
 const stage = document.getElementById('stage'), hud = document.getElementById('hud');
-const bar = document.getElementById('bar'), cnt = document.getElementById('cnt');
+const bar = document.getElementById('bar'), cnt = document.getElementById('cnt'), secEl = document.getElementById('sec');
 const notesEl = document.getElementById('notes'), grid = document.getElementById('grid');
 const presenter = new URLSearchParams(location.search).has('presenter');
-let cur = 0, pw = null, t0 = null, idleTimer = null;
+const store = {
+  get(k, d){ try{ return localStorage.getItem(k) || d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+};
+const LEVELS = ['full','calm','off'], LEVEL_NAME = {full:'完整', calm:'節制', off:'關閉'};
+let cur = -1, pw = null, t0 = null, idleTimer = null;
+let motion = store.get('wm-motion', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'full');
+if(!LEVELS.includes(motion)) motion = 'full';
+let stepMode = store.get('wm-step', '0') === '1';
+let beat = 0;              // 逐步模式：目前這張已顯示幾拍
+let stepTxt = '';          // 講者視窗：主視窗回報的逐步進度
+let outEl = null, outTimer = null, zoomEl = null, scrimEl = null, counts = [];
+
+/* ── 段落進度列：每段一格，格寬依張數比例 ── */
+const SECS = [];
+slides.forEach((s,i)=>{
+  const name = s.dataset.sec || '', last = SECS[SECS.length-1];
+  if(last && last.name === name) last.n++; else SECS.push({name, from:i, n:1});
+});
+SECS.forEach(g=>{
+  const sp = document.createElement('span'); sp.style.flex = g.n + ' 1 0';
+  g.fill = document.createElement('i'); sp.appendChild(g.fill); bar.appendChild(sp);
+});
+function track(){
+  let name = '';
+  SECS.forEach(g=>{
+    const p = cur < g.from ? 0 : cur >= g.from + g.n ? 1 : (cur - g.from + 1) / g.n;
+    g.fill.style.transform = `scaleX(${p})`;
+    if(cur >= g.from && cur < g.from + g.n) name = g.name;
+  });
+  secEl.textContent = name;
+}
+
+/* ── 節拍與進場 ── */
+const parts = s => [...s.querySelectorAll('.a')];
+const beatCache = new WeakMap();
+function beatsOf(s){      // 這張投影片內容節拍的編號（由小到大，不含頁首的第 0 拍）
+  if(!beatCache.has(s)) beatCache.set(s, s.dataset.auto ? [] :      // 封面與分段頁不分段，一律自動進場
+    [...new Set(parts(s).map(a=>+a.dataset.b))].filter(b=>b>0).sort((a,b)=>a-b));
+  return beatCache.get(s);
+}
+function cancelCounts(){ counts.forEach(stop=>stop()); counts = []; }
+function countUp(el, delay){
+  // 數字由 0 走到定值：value = target × (1 − (1 − p)^4)，不超過定值，結束時還原成原字串
+  const tn = (function find(n){
+    for(const c of n.childNodes){
+      if(c.nodeType === 3 && c.nodeValue.trim()) return c;
+      const r = c.nodeType === 1 ? find(c) : null; if(r) return r;
+    }
+    return null;
+  })(el);
+  if(!tn) return;
+  const full = tn.nodeValue, m = full.trim().match(/^([+−-]?)(\d[\d,]*(?:\.\d+)?)([^\d]*)$/);
+  if(!m) return;
+  const target = parseFloat(m[2].replace(/,/g,'')), dec = (m[2].split('.')[1] || '').length, comma = m[2].includes(',');
+  const fmt = v => {
+    let [a, b] = v.toFixed(dec).split('.');
+    if(comma) a = a.replace(/\B(?=(\d{3})+$)/g, ',');
+    return m[1] + a + (b ? '.' + b : '') + m[3];
+  };
+  const dur = 900; let id = 0, start = null, done = false, guard = 0;
+  const stop = ()=>{ if(done) return; done = true; cancelAnimationFrame(id); clearTimeout(guard); tn.nodeValue = full; };
+  const tick = now => {
+    if(done) return;
+    if(start === null) start = now + delay;
+    const p = Math.max(0, (now - start) / dur);
+    if(p >= 1){ stop(); return; }
+    tn.nodeValue = fmt(target * (1 - Math.pow(1 - p, 4)));
+    id = requestAnimationFrame(tick);
+  };
+  tn.nodeValue = fmt(0);
+  id = requestAnimationFrame(tick);
+  guard = setTimeout(stop, delay + dur + 500);   // 分頁在背景時 rAF 不跑，仍保證回到定值
+  counts.push(stop);
+}
+function reveal(s, pred, auto){
+  parts(s).forEach(a=>{
+    if(a.classList.contains('in') || !pred(+a.dataset.b)) return;
+    a.classList.add('in');
+    if(motion === 'full' && a.classList.contains('a-num')) countUp(a, +(auto ? a.dataset.d : a.dataset.r));
+  });
+}
+function clearSlide(s){
+  s.classList.remove('anim','auto','step','still','out','back');
+  parts(s).forEach(a=>a.classList.remove('in','seen'));
+}
+function settle(s){       // 逐步模式下直接顯示完成畫面，不重播進場
+  s.classList.add('anim','step','still');
+  parts(s).forEach(a=>a.classList.add('in','seen'));
+  beat = beatsOf(s).length;
+}
+function enter(s, dir){   // dir > 0：播放進場；dir < 0：往回翻，直接顯示完成畫面
+  clearSlide(s);
+  beat = beatsOf(s).length;
+  if(presenter) return;
+  if(stepMode && !s.dataset.auto){
+    if(dir < 0){ settle(s); return; }
+    s.classList.add('anim','step'); beat = 0; reveal(s, b=>b===0, false);
+  }else if(motion !== 'off' && dir > 0){
+    s.classList.add('anim','auto'); reveal(s, ()=>true, true);
+  }
+}
+function finishOut(){ clearTimeout(outTimer); if(outEl){ clearSlide(outEl); outEl = null; } }
+
+/* ── 原文圖推近 ── */
+function zoom(img){
+  if(zoomEl){ unzoom(); return; }
+  const x = parseFloat(img.style.left), y = parseFloat(img.style.top), w = parseFloat(img.style.width), h = parseFloat(img.style.height);
+  const k = Math.min(1216 / w, 656 / h, 3);
+  img.classList.add('seen');             // 停掉進場動畫，transform 才交給推近用
+  scrimEl = document.createElement('div'); scrimEl.className = 'scrim'; slides[cur].appendChild(scrimEl);
+  zoomEl = img;
+  img.getBoundingClientRect();           // 先讓瀏覽器記下起點
+  scrimEl.classList.add('on'); img.classList.add('zoomed');
+  img.style.transform = `translate(${640 - (x + w/2)}px,${360 - (y + h/2)}px) scale(${k})`;
+}
+function unzoom(now){
+  if(!zoomEl) return;
+  const img = zoomEl, sc = scrimEl; zoomEl = scrimEl = null;
+  img.style.transform = ''; sc.classList.remove('on');
+  const done = ()=>{ img.classList.remove('zoomed'); sc.remove(); };
+  if(now || motion === 'off') done(); else setTimeout(done, 520);
+}
+function zoomMain(){
+  if(zoomEl){ unzoom(); return; }
+  const s = slides[cur];
+  const ims = [...s.querySelectorAll('.im')].filter(im=>!s.classList.contains('anim') || im.classList.contains('in'));
+  if(!ims.length) return;
+  ims.sort((a,b)=>b.offsetWidth*b.offsetHeight - a.offsetWidth*a.offsetHeight);
+  zoom(ims[0]);
+}
 
 function noteHtml(i){
   const n = NOTES[i];
@@ -306,14 +534,46 @@ function mini(target, i){
   if(i < 0 || i >= slides.length){ target.style.background = '#0c2a31'; return; }
   target.style.background = '#fff';
   const m = document.createElement('div'); m.className = 'mini';
-  const c = slides[i].cloneNode(true); c.classList.add('on'); m.appendChild(c); target.appendChild(m);
+  const c = slides[i].cloneNode(true);    // 縮圖一律是完成後的靜態畫面
+  c.classList.remove('anim','auto','step','still','out','back'); c.classList.add('on');
+  c.querySelectorAll('.a').forEach(a=>a.classList.remove('in','seen','zoomed'));
+  c.querySelectorAll('.scrim').forEach(x=>x.remove());
+  c.querySelectorAll('.im').forEach(x=>{ x.style.transform = ''; });
+  m.appendChild(c); target.appendChild(m);
   m.style.transform = `scale(${target.clientWidth/1280})`;
 }
-function show(i, silent){
-  cur = Math.max(0, Math.min(slides.length-1, i));
-  slides.forEach((s,k)=>s.classList.toggle('on', k===cur));
-  cnt.textContent = (cur+1) + ' / ' + slides.length;
-  bar.style.width = ((cur+1)/slides.length*100) + '%';
+function ui(){
+  const s = slides[cur], nb = beatsOf(s).length;
+  cnt.textContent = (cur+1) + ' / ' + slides.length + (stepMode && !presenter && nb ? `　段 ${beat}/${nb}` : '');
+  const bs = document.getElementById('b-step'), bm = document.getElementById('b-motion');
+  bs.classList.toggle('onb', stepMode); bs.setAttribute('aria-pressed', stepMode ? 'true' : 'false');
+  bm.textContent = '動態：' + LEVEL_NAME[motion];
+  document.body.classList.toggle('calm', motion === 'calm');
+  document.body.classList.toggle('off', motion === 'off');
+}
+function post(){
+  if(presenter || !pw || pw.closed) return;
+  const nb = beatsOf(slides[cur]).length;
+  pw.postMessage({wm:'goto', i:cur, st: stepMode && nb ? `逐步 ${beat}/${nb}` : ''}, '*');
+}
+function show(i, silent, dir){
+  i = Math.max(0, Math.min(slides.length-1, i));
+  const prev = cur;
+  if(i !== prev){
+    unzoom(true); cancelCounts(); finishOut();
+    cur = i;
+    const old = slides[prev], nw = slides[i];
+    if(old){
+      old.classList.remove('on');
+      if(motion !== 'off' && !presenter && !document.body.classList.contains('grid')){
+        old.classList.add('out'); if(dir < 0) old.classList.add('back');
+        outEl = old; outTimer = setTimeout(finishOut, 260);
+      }else clearSlide(old);
+    }
+    nw.classList.add('on');
+    enter(nw, dir === undefined ? 1 : dir);
+  }
+  ui(); track();
   notesEl.innerHTML = noteHtml(cur);
   notesEl.scrollTop = 0;
   try{ history.replaceState(null,'','#'+(cur+1)); }catch(e){}
@@ -321,16 +581,52 @@ function show(i, silent){
     mini(document.getElementById('pv-cur'), cur);
     mini(document.getElementById('pv-next'), cur+1);
     const pn = document.getElementById('pv-notes'); pn.innerHTML = noteHtml(cur); pn.scrollTop = 0;
-    document.getElementById('pv-cnt').textContent = (cur+1) + ' / ' + slides.length;
+    if(!silent) stepTxt = '';
+    document.getElementById('pv-cnt').textContent = (cur+1) + ' / ' + slides.length + (stepTxt ? '　' + stepTxt : '');
     if(!silent && window.opener && !window.opener.closed) window.opener.postMessage({wm:'goto', i:cur}, '*');
-  }else if(!silent && pw && !pw.closed){
-    pw.postMessage({wm:'goto', i:cur}, '*');
+  }else if(!silent) post();
+}
+function next(){
+  if(zoomEl){ unzoom(); return; }
+  const s = slides[cur], bs = beatsOf(s);
+  if(stepMode && !presenter && beat < bs.length){
+    const b = bs[beat++]; reveal(s, x=>x===b, false); ui(); post(); return;
   }
+  show(cur+1, false, 1);
+}
+function prev(){
+  if(zoomEl){ unzoom(); return; }
+  const s = slides[cur], bs = beatsOf(s);
+  if(stepMode && !presenter && beat > 0){
+    const b = bs[--beat];
+    parts(s).forEach(a=>{ if(+a.dataset.b === b) a.classList.remove('in','seen'); });
+    cancelCounts(); ui(); post(); return;
+  }
+  show(cur-1, false, -1);
+}
+function nav(d){          // 講者視窗的換頁交給主視窗決定（逐步模式下可能只是多顯示一拍）
+  if(presenter && window.opener && !window.opener.closed) window.opener.postMessage({wm:'nav', d}, '*');
+  else if(d > 0) next(); else prev();
+}
+function toggleStep(){
+  stepMode = !stepMode; store.set('wm-step', stepMode ? '1' : '0');
+  const s = slides[cur];
+  unzoom(true); cancelCounts(); clearSlide(s);
+  if(stepMode) settle(s); else beat = beatsOf(s).length;
+  ui(); post();
+}
+function cycleMotion(){
+  motion = LEVELS[(LEVELS.indexOf(motion) + 1) % LEVELS.length]; store.set('wm-motion', motion);
+  const s = slides[cur];
+  unzoom(true); cancelCounts(); finishOut(); ui();
+  if(stepMode){ clearSlide(s); settle(s); } else enter(s, 1);   // 切換後重播目前這張，讓差別看得見
+  ui();
 }
 function toggleNotes(){ document.body.classList.toggle('notes'); fit(); }
 function toggleGrid(){
   const on = document.body.classList.toggle('grid');
   if(on){
+    unzoom(true); cancelCounts();
     grid.innerHTML = '';
     slides.forEach((s,i)=>{
       const b = document.createElement('button'); b.className = 'thumb' + (i===cur?' cur':'');
@@ -357,45 +653,59 @@ function openPresenter(){
 function fullscreen(){
   if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
 }
-addEventListener('message', e=>{ if(e.data && e.data.wm==='goto') show(e.data.i, true); });
+addEventListener('message', e=>{
+  const d = e.data; if(!d || !d.wm) return;
+  if(presenter){
+    if(d.wm === 'goto'){ stepTxt = d.st || ''; show(d.i, true); }
+    return;
+  }
+  if(e.source && e.source !== window) pw = e.source;   // 主視窗重新整理後仍能回報給講者視窗
+  if(d.wm === 'goto') show(d.i, true);
+  else if(d.wm === 'nav'){ if(d.d > 0) next(); else prev(); post(); }
+});
 addEventListener('keydown', e=>{
   if(e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
   if(document.body.classList.contains('grid') && k !== 'g' && k !== 'G' && k !== 'Escape') return;
-  if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'||k==='ArrowDown'){ e.preventDefault(); show(cur+1); }
-  else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'||k==='ArrowUp'){ e.preventDefault(); show(cur-1); }
+  if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'||k==='ArrowDown'){ e.preventDefault(); nav(1); }
+  else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'||k==='ArrowUp'){ e.preventDefault(); nav(-1); }
   else if(k==='Home') show(0);
   else if(k==='End') show(slides.length-1);
   else if(k==='n'||k==='N'){ if(!presenter) toggleNotes(); }
   else if(k==='g'||k==='G'){ if(!presenter) toggleGrid(); }
   else if(k==='s'||k==='S'){ if(!presenter) openPresenter(); }
+  else if(k==='b'||k==='B'){ if(!presenter) toggleStep(); }
+  else if(k==='m'||k==='M'){ if(!presenter) cycleMotion(); }
+  else if(k==='z'||k==='Z'){ if(!presenter) zoomMain(); }
   else if(k==='f'||k==='F') fullscreen();
-  else if(k==='Escape') document.body.classList.remove('grid');
+  else if(k==='Escape'){ if(zoomEl) unzoom(); else document.body.classList.remove('grid'); }
 });
 addEventListener('resize', ()=>{ fit(); if(presenter) show(cur, true); if(document.body.classList.contains('grid')) sizeGrid(); });
+addEventListener('beforeprint', ()=>{ unzoom(true); cancelCounts(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) cancelCounts(); });
 if(!presenter){
   document.getElementById('viewport').addEventListener('click', e=>{
-    show(cur + (e.clientX < innerWidth*0.3 ? -1 : 1));
+    if(zoomEl){ unzoom(); return; }
+    const im = e.target.closest ? e.target.closest('.slide.on .im') : null;
+    if(im){ zoom(im); return; }
+    if(e.clientX < innerWidth*0.3) prev(); else next();
   });
   let sx = null;
   addEventListener('touchstart', e=>{ sx = e.touches[0].clientX; }, {passive:true});
-  addEventListener('touchend', e=>{ if(sx===null) return; const dx = e.changedTouches[0].clientX - sx; if(Math.abs(dx)>50) show(cur + (dx<0?1:-1)); sx = null; });
+  addEventListener('touchend', e=>{ if(sx===null) return; const dx = e.changedTouches[0].clientX - sx; if(Math.abs(dx)>50){ if(dx<0) next(); else prev(); } sx = null; });
   const wake = ()=>{ hud.classList.remove('idle'); clearTimeout(idleTimer); idleTimer = setTimeout(()=>hud.classList.add('idle'), 2600); };
   addEventListener('mousemove', wake); addEventListener('keydown', wake); wake();
-  document.getElementById('b-prev').onclick = e=>{ e.stopPropagation(); show(cur-1); };
-  document.getElementById('b-next').onclick = e=>{ e.stopPropagation(); show(cur+1); };
-  document.getElementById('b-notes').onclick = e=>{ e.stopPropagation(); toggleNotes(); };
-  document.getElementById('b-grid').onclick = e=>{ e.stopPropagation(); toggleGrid(); };
-  document.getElementById('b-pres').onclick = e=>{ e.stopPropagation(); openPresenter(); };
-  document.getElementById('b-full').onclick = e=>{ e.stopPropagation(); fullscreen(); };
-  document.getElementById('b-print').onclick = e=>{ e.stopPropagation(); print(); };
+  const on = (id, fn)=>{ document.getElementById(id).onclick = e=>{ e.stopPropagation(); fn(); }; };
+  on('b-prev', prev); on('b-next', next); on('b-step', toggleStep); on('b-motion', cycleMotion);
+  on('b-notes', toggleNotes); on('b-grid', toggleGrid); on('b-pres', openPresenter); on('b-full', fullscreen);
+  on('b-print', ()=>print());
 }else{
   document.body.classList.add('presenter');
   document.title = '講者視窗｜' + document.title;
   const clock = document.getElementById('pv-clock');
   document.getElementById('pv-reset').onclick = ()=>{ t0 = Date.now(); };
-  document.getElementById('pv-prev').onclick = ()=>show(cur-1);
-  document.getElementById('pv-next-b').onclick = ()=>show(cur+1);
+  document.getElementById('pv-prev').onclick = ()=>nav(-1);
+  document.getElementById('pv-next-b').onclick = ()=>nav(1);
   t0 = Date.now();
   setInterval(()=>{ const s = Math.floor((Date.now()-t0)/1000); clock.textContent = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }, 500);
 }
@@ -429,8 +739,10 @@ def build_html(deck, path, title, subtitle):
 <div id="grid"></div>
 <div id="hud">
  <button id="b-prev" aria-label="上一張">←</button><span id="cnt"></span><button id="b-next" aria-label="下一張">→</button>
+ <span id="sec"></span>
  <span class="sp"></span>
- <span class="keys">← → 換頁　N 講稿　S 講者視窗　G 總覽　F 全螢幕</span>
+ <span class="keys">← → 換頁　B 逐步　M 動態　Z 放大圖　N 講稿　S 講者視窗　G 總覽　F 全螢幕</span>
+ <button id="b-step" aria-pressed="false" title="逐步顯示：每按一次出現一段（B）">逐步</button><button id="b-motion" title="動態：完整／節制／關閉（M）">動態</button>
  <button id="b-notes">講稿</button><button id="b-pres">講者視窗</button><button id="b-grid">總覽</button>
  <button id="b-full">全螢幕</button><button id="b-print">列印／存 PDF</button>
 </div>
