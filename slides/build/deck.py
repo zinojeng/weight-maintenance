@@ -12,8 +12,8 @@ from engine import (Slide, P, B, MX, CW, TOP, BAND_Y, badge, chip, chips_row, ba
                     figure, xy_chart, forest)
 
 PACE = 245      # 講稿換算時間的語速（字／分鐘）；各張的時間一律由講稿字數換算
-TALK_MIN = 104  # 完整版主講投影片的預估總長（分鐘）；build.py 會核對
-CORE_MIN = 71   # 精簡路徑（略過 OPTIONAL 所列投影片）的預估總長（分鐘）
+TALK_MIN = 147  # 完整版主講投影片的預估總長（分鐘）；build.py 會核對
+CORE_MIN = 94   # 精簡路徑（略過 OPTIONAL 所列投影片）的預估總長（分鐘）
 # 精簡路徑可略過的投影片（以標題開頭比對）；講稿與網站目錄會標示
 OPTIONAL = (
     '真實世界：', '維持期的治療目標', 'SURMOUNT-4：撤藥後心代謝指標',
@@ -21,6 +21,9 @@ OPTIONAL = (
     '過度減重與攝食不足', 'S-LiTE 停治後一年', '病例 C｜', '再強化治療的時機', '與病人討論維持期',
     '十個指標領域', '先量到不代表先發生', '各指標未必同向', '血糖回升時，胰島素分泌', '發炎是原因、結果',
     '要比較各指標的先後', 'SURMOUNT-4 分層曲線',
+    'MAINTAIN 詳解｜主要終點的修訂', 'MAINTAIN 詳解｜每 100 位', 'MAINTAIN 詳解｜救援前與三種分析',
+    'MAINTAIN 詳解｜食慾量表', 'MAINTAIN 詳解｜誰適合降為 5 mg', 'MAINTAIN 詳解｜耐受度',
+    '肌肉專題｜用藥期間減去多少', '肌肉專題｜其他撤藥研究',
 )
 TITLE = '減重達標之後'
 SUBTITLE = 'GLP-1／GIP 治療時代的體重維持與代謝健康管理'
@@ -159,6 +162,986 @@ def arm_box(s, x, y, w, h, label, n, fill, color):
     s.rect(x, y, w, h, fill=fill, r=10)
     s.text(x + 14, y, w - 96, h, label, size=15.5, color=color, bold=True, valign='m')
     s.text(x + w - 92, y, 80, h, n, size=14, color=color, align='r', valign='m')
+
+
+# ═════════════════════ 資訊圖元件（SURMOUNT-MAINTAIN 詳解、肌肉專題共用） ═════════════════════
+ARM3 = (('續用 MTD', 'teal', 'white'), ('降為 5 mg', 'amber', 'ink'), ('改為安慰劑', 'coral', 'white'))
+ARM_NUM = ('teal', 'amberD', 'coral')      # 各組數字用的文字色（amber 在白底上對比不足，改用深色）
+
+
+def cap(s, x, y, w, t, size=12.5, color='slate', align='l'):
+    """區塊小標"""
+    s.text(x, y, w, 22, t, size=size, color=color, bold=True, valign='m', align=align)
+
+
+def big(s, x, y, w, value, size=40, color='deep', align='l'):
+    """大數字。回傳底部 y。"""
+    h = round(size * 4 / 3 * 1.16)
+    s.text(x, y, w, h, value, size=size, color=color, bold=True, align=align, valign='m',
+           lh=round(size * 1.16, 1))
+    return y + h
+
+
+def dots(s, x, y, n_on, color, d=17, gap=6.4, off='line'):
+    """10 × 10 圖示陣列：由下往上、由左往右著色 n_on 格。回傳邊長。"""
+    for i in range(100):
+        r, c = divmod(i, 10)
+        s.oval(x + c * (d + gap), y + (9 - r) * (d + gap), d, d, fill=color if i < n_on else off)
+    return 10 * (d + gap) - gap
+
+
+def note_list(s, x, y, w, items, head_size=15, body_size=13, gap=13):
+    """不加外框的條列：標題＋內文，以細線分隔。回傳底部 y。"""
+    for i, (h_, b_) in enumerate(items):
+        lh = round(head_size * 1.3, 1)
+        hh = est_lines(h_, head_size, w) * lh * 4 / 3
+        s.text(x, y, w, hh, h_, size=head_size, color='deep', bold=True, lh=lh)
+        y += hh + 4
+        ps = norm_paras(b_, body_size, 'ink', False, 'l', None)
+        bh = paras_height(ps, w)
+        s.add(t='text', x=x, y=y, w=w, h=bh, paras=ps, valign='t')
+        y += bh + gap
+        if i < len(items) - 1:
+            s.line(x, y, x + w, y, color='line', w=1)
+            y += gap
+    return y
+
+
+def legend_row(s, x, y, items, size=12.5, gap=18):
+    """色塊圖例：items = [(色名, 文字)]。回傳右端 x。"""
+    for col, lab in items:
+        s.rect(x, y + 5, 12, 12, fill=col, r=3)
+        w = round(text_px(lab, size) * 1.06 + 10)
+        s.text(x + 18, y, w, 24, lab, size=size, color='ink', valign='m')
+        x += 18 + w + gap
+    return x
+
+
+# ═════════════════════ SURMOUNT-MAINTAIN 詳解 ═════════════════════
+def maintain_detail():
+    """依 surmount-maintain.zh-TW.md 撰寫；數值回查 Lancet 正文、Appendix 1–2、設計論文與 ObesityWeek、ESC 報告。"""
+    S = []
+    LAN = 'Horn DB, et al. Lancet 2026'
+
+    # ───────────────────────── 1 由 441 人到四種分母 ─────────────────────────
+    s = Slide(kicker=SEC2, title='MAINTAIN 詳解｜由 441 人到四種分母：每個數字數的是誰', mins=1.5, section=SEC2,
+              source=f'{LAN}；Figure 2、Tables 1–3 與正文｜Horn DB, et al. Obesity 2025（設計論文；doi:10.1002/oby.70014）',
+              notes="""
+接下來用幾張投影片，把 SURMOUNT-MAINTAIN 拆開來讀。先從分母開始，因為同一篇論文裡至少有四種。
+最上面一列是開始用藥的 441 人，全部接受開放標籤的 tirzepatide 60 週。第二列是第 60 週隨機分派的 378 人：續用最大耐受劑量 140 人、降為 5 毫克 144 人、安慰劑 94 人。灰色的一段是沒有進入隨機期的 63 人，其中 18 人的原因是不良事件。
+第三列是安全性分析，條件是在維持期至少接受一次分派的試驗藥，共 372 人，這是 Table 3 的分母。第四列是療效分析族群，另外排除誤納入者，共 370 人，Table 2 的主要與次要終點都用這個族群。最後一列是平台者的終點。第 48 到 60 週體重變化小於 5% 的人，三組是 118、120 與 80 人，共 318 人；Table 2「保留至少八成減重」列出的分母，是其中在第 112 週有數值的 116、118 與 76 人，共 310 人。
+有兩點要記住。第一，平台是分層因子與次群的定義，不是入選條件；還在減重的人同樣可以進入隨機比較。第二，導入期的篩選會限制外推的對象：這項試驗回答的是「已經耐受高劑量、並且減重至少 5% 的人，接下來怎麼選」。在這群人之間，三種策略仍然由隨機分派決定，組間比較是成立的。
+378 人中有 345 人完成試驗；但完成試驗、持續原方案與達到體重目標是三件事，接受救援的人仍然可以完成追蹤。""")
+    ev_tag(s, 'rct', '受試者流程與分析族群')
+    bx, sc, bh = 300, 440 / 441, 34
+    legend_row(s, bx, TOP - 4, [(c, n) for n, c, _ in ARM3] + [('line', '未進入隨機期')])
+    rows = [('開始用藥', '第 0 週｜開放標籤導入期', 441, None,
+             '2.5 mg 起始，每 4 週調升 2.5 mg 至最大耐受劑量（MTD，10 或 15 mg）。基線平均 113.8 kg、BMI 40.1 kg/m²。'),
+            ('隨機分派', '第 60 週｜3:3:2，雙盲', 378, (140, 144, 94),
+             '須已耐受 ≥10 mg 且減重 ≥5%。63 人未進入隨機期，其中 18 人的原因為不良事件。'),
+            ('安全性分析', '至少接受一次分派的試驗藥', 372, (139, 142, 91),
+             'Table 3 的分母；不含救援之後的事件。'),
+            ('療效分析', 'mITT；另排除誤納入者', 370, (138, 142, 90),
+             'Table 2 主要與次要終點的分析族群。'),
+            ('平台者終點', '達平台且第 112 週有數值', 310, (116, 118, 76),
+             '第 48→60 週體重變化 <5% 者共 318 人（118｜120｜80）；Table 2「保留 ≥80%」的分母是其中第 112 週有數值的 310 人。')]
+    y0, rh = 162, 86
+    for i, (h_, sub, n, parts, note) in enumerate(rows):
+        y = y0 + i * rh
+        s.text(MX, y - 10, 236, 32, h_, size=17, color='deep', bold=True, valign='m')
+        s.text(MX, y + 20, 236, 22, sub, size=12.5, color='slate', valign='m')
+        if parts is None:
+            s.rect(bx, y, n * sc, bh, fill='deep', r=6)
+        else:
+            cx = bx
+            for (_, col, tc), k in zip(ARM3, parts):
+                s.rect(cx, y, k * sc - 3, bh, fill=col, r=6)
+                s.text(cx, y, k * sc - 3, bh, str(k), size=14, color=tc, bold=True, align='c', valign='m')
+                cx += k * sc
+            if n == 378:
+                s.rect(cx, y, 63 * sc - 3, bh, fill='line', r=6)
+                s.text(cx, y, 63 * sc - 3, bh, '63', size=13, color='slate', bold=True, align='c', valign='m')
+        s.text(bx + 441 * sc + 14, y - 3, 70, bh + 6, str(n), size=24, color='deep', bold=True, valign='m', lh=28)
+        s.text(836, y - 18, 388, 70, note, size=12.5, valign='m')
+        if i < len(rows) - 1:
+            s.line(MX, y + 60, MX + CW, y + 60, color='line', w=1)
+    band(s, '完成試驗 345/378 人；「完成試驗」「持續原方案」「達到體重目標」是三件事，各有各的分母。')
+    S.append(s)
+
+    # ───────────────────────── 2 主要終點的修訂 ─────────────────────────
+    s = Slide(kicker=SEC2, title='MAINTAIN 詳解｜主要終點的修訂：分母、起點與研究問題都不同', mins=1.4, section=SEC2,
+              source=f'{LAN}；Appendix 1（protocol 修訂紀錄、SAP）｜Horn DB, Obesity 2025｜ClinicalTrials.gov NCT06047548（2026-12-06 查閱）',
+              notes="""
+這一張說明為什麼同一項試驗在不同文件裡，主要終點並不相同。
+2025 年發表的設計論文，主要終點是已達平台者平均保留多少原減重量。2025 年 12 月 5 日的 amendment c，把修正治療策略估計目標列為主要分析，並取消保留率原訂的 0% 到 100% 上下限。2026 年 1 月 20 日的 amendment d，把原來的關鍵次要終點，也就是第 0 到 112 週的體重變化百分比，升為主要終點；平台者的保留率改列關鍵次要終點。作者在修訂表中說明，理由是讓結果比較容易解讀與溝通。
+1 月 20 日同時是試驗登錄上的研究完成日；附錄所收的統計分析計畫，日期是 2 月 17 日。今年 12 月 6 日查閱時，ClinicalTrials.gov 的頁面最後更新於 3 月 25 日，主要終點仍然列為平台者的平均保留率。
+下方的表把兩個終點並排。分析對象不同：一個只算已達平台者，一個是全分析族群。起算點不同：一個以第 60 週已經減去的重量為分母，一個以治療前的體重為分母。回答的問題也不同。
+判讀上有兩點。第一，文件可以核實修訂的內容與日期，但實際的揭盲日無法由這些日期確定。第二，正式推論以最終計畫書、統計分析計畫與發表版本為準；兩個終點的結果方向一致，建議並列閱讀，而不是只引用其中一個。""")
+    ev_tag(s, 'rct', '計畫書與登錄紀錄')
+    ty = 200
+    s.line(MX, ty, MX + CW, ty, color='line', w=3)
+    nodes = [(168, '2025 年', '設計論文', 'Obesity 2025。主要終點：平台者平均保留的原減重量', 'slate'),
+             (206, '2025-12-05', 'Amendment c', '修正治療策略估計目標列為主要分析；取消保留率 0–100% 的上下限', 'amber'),
+             (250, '2026-01-20', 'Amendment d', '第 0→112 週體重變化升為主要終點；平台者保留率改列關鍵次要。同日為登錄的研究完成日', 'coral'),
+             (150, '2026-02-17', '統計分析計畫', '附錄所收版本的日期', 'slate'),
+             (196, '2026-03-25', 'ClinicalTrials.gov', '最後更新；主要終點仍列平台者平均保留率', 'slate'),
+             (168, '2026-05-12', 'Lancet 線上發表', '依最終 protocol 與統計分析計畫報告', 'teal')]
+    nx = MX
+    for w_, date, name, desc, col in nodes:
+        s.text(nx, ty - 46, w_, 28, date, size=17, color='deep', bold=True, valign='m')
+        s.oval(nx, ty - 9, 18, 18, fill=col)
+        s.text(nx, ty + 16, w_ - 8, 28, name, size=14, color='deep', bold=True, valign='m')
+        s.text(nx, ty + 44, w_ - 10, 96, desc, size=12.5, color='ink')
+        nx += w_ + 6
+    s.table(MX, 372, [200, 484, 484], ['', '原主要終點（設計論文）', '最終主要終點（amendment d 之後）'],
+            [['指標', '平台者平均保留的原減重量（%）', '第 0→112 週的體重變化（%）'],
+             ['分析對象', '已達平台者', '全分析族群（138｜142｜90 人）'],
+             ['起算點', '第 60 週時已減去的重量', '第 0 週（治療前）的體重'],
+             ['回答的問題', '原先減掉的重量，保住幾成？', '由開始治療到一年維持期結束，淨減多少？'],
+             ['在發表版本中', '關鍵次要終點', '主要終點']],
+            head_h=34, row_h=35, size=13.5, head_size=13.5,
+            head_fill=['deep', 'slate', 'teal'], head_color=['white', 'white', 'white'], align=['l', 'l', 'l'])
+    band(s, '修訂的內容與日期可由文件核實，實際揭盲日則無法確定；兩個終點應並列閱讀，不宜只引用其中一個。', size=16.5)
+    S.append(s)
+
+    # ───────────────────────── 3 同一位病人，四個答案 ─────────────────────────
+    s = Slide(kicker=SEC2, title='MAINTAIN 詳解｜同一位病人，四個答案：Table 2 各列的意義', mins=2.0, section=SEC2,
+              source=f'{LAN}；Table 2（修正治療策略估計目標）｜Horn DB, et al. Obesity 2025, Table 1。左圖為教學例，非試驗資料',
+              notes="""
+同一位病人的體重，可以算出四個不同的結果，而且都出現在 Table 2。
+左邊是教學例：一位病人由 100 公斤減到第 60 週的 80 公斤，一年後是 86 公斤。
+第一個問法是淨減多少，86 減 100 再除以 100，是負 14%。這對應主要終點：三組是負 21.9%、負 16.6% 與負 9.9%。
+第二個問法是由改變劑量那天算起回升多少，6 公斤除以 80，是正 7.5%。Table 2 的三組是負 0.2%、正 7.0% 與正 15.2%，換成公斤是負 0.2、正 6.0 與正 12.8。如果病人問「降量之後大概會回來多少」，這一列最直接。
+第三個問法是原先減掉的 20 公斤還保留多少，14 除以 20，是 70%。已達平台者的平均是 96.5%、67.9% 與 42.8%。保留率可以超過 100%，表示繼續減重；也可以低於 0%，表示超過治療前的體重。
+第四個問法是有沒有保留至少八成。這位病人保留 70%，所以沒有達標。已達平台者達標的比例是 77.5%、42.4% 與 10.4%。
+以 5 毫克組來說，平均保留 67.9%，和只有 42.4% 的人保留至少八成，兩句話同時成立：前者是公斤數的平均，後者是人數的比例。表中都是模型估計，不能用三組的平均體重直接重算，也不能把平均保留率當作成功人數的比例。""")
+    ev_tag(s, 'rct', '終點的定義')
+    cap(s, MX, TOP - 2, 420, '教學例：100 → 80 → 86 kg（非試驗資料）')
+    X, Y = xy_chart(s, MX, 150, 420, 430,
+                    [dict(name='', color='deep', pts=[(0, 100, '100 kg', 't'), (60, 80, '80 kg', 'b'), (112, 86, '86 kg', 't')])],
+                    xr=(-14, 150), yr=(74, 106), xticks=[(0, '第 0 週'), (60, '第 60 週'), (112, '第 112 週')],
+                    yticks=[80, 90, 100], legend=False, zero=False)
+    s.line(X(0), Y(100), X(140), Y(100), color='slate', w=1, dash=True)
+    s.line(X(60), Y(80), X(140), Y(80), color='slate', w=1, dash=True)
+    s.line(X(112), Y(86), X(140), Y(86), color='slate', w=1, dash=True)
+    s.line(X(30), Y(100), X(30), Y(80), color='teal', w=3)
+    s.text(X(30) - 96, Y(84) - 12, 88, 24, '**減去 20 kg**', size=12.5, color='teal', align='r', valign='m')
+    s.line(X(132), Y(80), X(132), Y(86), color='coral', w=4)
+    s.text(X(132) - 100, Y(83) - 12, 92, 24, '**回升 6 kg**', size=12.5, color='coral', align='r', valign='m')
+    s.line(X(132), Y(86), X(132), Y(100), color='teal', w=4)
+    s.text(X(132) - 100, Y(93) - 12, 92, 24, '**保留 14 kg**', size=12.5, color='teal', align='r', valign='m')
+    qx = 506
+    cap(s, qx, TOP - 2, 360, '問法與算式')
+    cap(s, 872, TOP - 2, 126, '這位病人', align='c')
+    cap(s, 1004, TOP - 2, 220, 'Table 2 的三組估計', align='c')
+    qs = [('淨減多少？', '(86 − 100) ÷ 100｜相對治療前；主要終點', '−14%',
+           ('−21.9%', '−16.6%', '−9.9%'), '全分析族群，第 0→112 週'),
+          ('分派後回升多少？', '(86 − 80) ÷ 80，即 +6 kg｜相對第 60 週', '+7.5%',
+           ('−0.2%', '+7.0%', '+15.2%'), '−0.2｜+6.0｜+12.8 kg'),
+          ('原減重量保留幾成？', '(100 − 86) ÷ (100 − 80)｜可高於 100% 或低於 0%', '70%',
+           ('96.5%', '67.9%', '42.8%'), '已達平台者；模型估計的平均'),
+          ('是否保留 ≥80%？', '70% 與 80% 的門檻比較｜計算的是人數', '未達標',
+           ('77.5%', '42.4%', '10.4%'), '90/116｜50/118｜8/76 人')]
+    for i, (q, f_, ans, vals, sub) in enumerate(qs):
+        y = 158 + i * 106
+        badge(s, qx, y + 4, 30, str(i + 1), size=13)
+        s.text(qx + 42, y, 318, 30, q, size=16.5, color='deep', bold=True, valign='m')
+        s.text(qx + 42, y + 32, 318, 48, f_, size=12.5, color='slate')
+        s.text(868, y, 134, 62, ans, size=25, color='deep', bold=True, align='c', valign='m', lh=30)
+        for k, ((_, col, tc), v) in enumerate(zip(ARM3, vals)):
+            s.rect(1004 + k * 74, y + 8, 72, 30, fill=col, r=6)
+            s.text(1004 + k * 74, y + 8, 72, 30, v, size=12.5, color=tc, bold=True, align='c', valign='m')
+        s.text(996, y + 43, 236, 24, sub, size=11.5, color='slate', align='c', valign='m')
+        if i < 3:
+            s.line(qx, y + 94, MX + CW, y + 94, color='line', w=1)
+    band(s, '平均保留率是公斤數的平均，≥80% 是達標人數的比例；兩者不可互換，也不能用三組的平均體重重算。', size=16.5)
+    S.append(s)
+
+    # ───────────────────────── 4 每 100 位已達平台者 ─────────────────────────
+    s = Slide(kicker=SEC2, title='MAINTAIN 詳解｜每 100 位已達平台者，一年後幾人保住八成減重', mins=1.6, section=SEC2,
+              source=f'{LAN}；Table 2、Figure 3F（修正治療策略估計目標）。圖示依 Table 2 的比例四捨五入，為講者重繪',
+              notes="""
+把剛才第四個問法換成門診容易說明的絕對人數。
+每個方陣是 100 位已達平台的受試者，著色的是一年後保留至少八成原減重量的人。續用原劑量大約 78 人，Table 2 是 77.5%，116 人中的 90 人；降為 5 毫克大約 42 人，118 人中的 50 人；改為安慰劑大約 10 人，76 人中的 8 人。
+相對停藥，分派到 5 毫克每 100 人多 32 人達標，95% 信賴區間 21 到 43 人；續用原劑量多 67 人，信賴區間 57 到 78 人。這兩個差值都是預設的比較，P 值小於 0.0001。
+引用時有兩個地方容易出錯。第一，42.4% 除以 10.4% 大約是 4.1 倍，這是兩組達標機率的比，請不要引用成模型的勝算比。第二，如果門診的另一個選項是續用原劑量：以分派後的平均體重變化來看，5 毫克組與原劑量組相差大約 6.2 公斤，這只是正 6.0 與負 0.2 的算術差；試驗沒有設定 5 毫克對原劑量的非劣性界值，也不能由兩組各自對安慰劑的信賴區間，推出兩種劑量互比的正式區間。
+所以對病人可以這樣說：降到 5 毫克，大約四成的人能守住八成的減重成果，比停藥好得多，但明顯少於續用原劑量。""")
+    ev_tag(s, 'rct', '關鍵次要終點')
+    cap(s, MX, TOP - 2, 780, '已達平台者：第 112 週保留 ≥80% 原減重量的人（每格 1 人；依 Table 2 的比例四捨五入）')
+    gy = 158
+    data = [(78, '77.5%', '90/116'), (42, '42.4%', '50/118'), (10, '10.4%', '8/76')]
+    cxs = []
+    for i, ((nm, col, tc), (n, pct, frac)) in enumerate(zip(ARM3, data)):
+        x = MX + i * 268
+        chip(s, x, gy, nm, fill=col, color=tc)
+        side = dots(s, x, gy + 40, n, col)
+        cxs.append(x + side / 2)
+        big(s, x, gy + 40 + side + 6, 150, pct, size=32, color=ARM_NUM[i])
+        s.text(x + 146, gy + 40 + side + 22, 84, 24, frac, size=13.5, color='slate', valign='m')
+    by = gy + 40 + 228 + 6 + 50 + 12
+    s.line(cxs[1], by, cxs[2], by, color='amber', w=3)
+    s.text(cxs[1] - 40, by + 4, cxs[2] - cxs[1] + 80, 22, '**比停藥多約 32 人**（95% CI 21–43）', size=13,
+           color='amberD', align='c', valign='m')
+    s.line(cxs[0], by + 40, cxs[2], by + 40, color='teal', w=3)
+    s.text(cxs[0], by + 44, cxs[2] - cxs[0], 22, '**比停藥多約 67 人**（95% CI 57–78）', size=13,
+           color='teal', align='c', valign='m')
+    note_list(s, 876, 160, 348, [
+        ('絕對差：每 100 人多 32 人',
+         '5 mg 對安慰劑的估計差為 32.0 個百分點（95% CI 21.0–43.0）；續用原劑量為 67.1（56.7–77.5）。兩者 P <0.0001。'),
+        ('「4.1 倍」的讀法',
+         '42.4% ÷ 10.4% ≈ 4.1，是兩組達標機率之比；不是模型的 odds ratio。'),
+        ('5 mg 對原劑量',
+         '分派後的平均體重變化相差約 6.2 kg（+6.0 與 −0.2 的算術差）。試驗未設定非劣性界值，沒有兩種劑量互比的正式區間。'),
+    ], head_size=15.5, body_size=13)
+    band(s, '「平均保留 67.9%」與「42.4% 的人保留 ≥80%」同時成立；選用哪一個數字，印象差別很大。')
+    S.append(s)
+
+    # ───────────────────────── 5 救援規則 ─────────────────────────
+    s = Slide(kicker=SEC2, title='MAINTAIN 詳解｜救援治療的規則：誰、何時、用什麼劑量', mins=2.0, section=SEC2,
+              source=f'{LAN}；Methods、Table 2、Figures 1–3｜最終 protocol (d) §6.9.1 與訪視表｜Horn DB, et al. Obesity 2025, Figure 1、§2.4',
+              notes="""
+救援治療的規則，決定了第 84 週之後的曲線該怎麼讀。
+左圖是設計論文的原圖。由第 84 週起，如果在門診空腹量得的體重，已經回升達到第 0 到 60 週減重量的一半，就可以接受救援。以 100 公斤減到 80 公斤的人來說，回到 90 公斤就符合。門檻以第 60 週的體重計算；之後體重如果再創新低，也不會改用最低點。
+左下說明門檻會隨原先的減重量而變。先減 10 公斤的人，回升 5 公斤就符合；先減 30 公斤的人，要回升 15 公斤。後者即使回升的公斤數比較多，也可能還沒有接受救援。
+右邊是實際接受救援的比例：續用組 138 人中 11 人，8%；5 毫克組 142 人中 35 人，25%；安慰劑組 90 人中 60 人，67%。
+救援的劑量依原分組而不同。安慰劑組由每週 5 毫克重新開始，5 毫克組由 7.5 毫克向上調整。續用組有一處文獻上的差異：Lancet 的方法寫的是續用原來的 10 或 15 毫克，最終計畫書的救援表則寫調到 12.5 毫克、再到 15 毫克。公開資料沒有逐人的救援前後劑量，這 11 人中有多少人實際加量，無法判定。
+右下是資格評估的時點：固定在第 84、96 與 104 週；第 88、92、100 週如果由遠距訪視改為到院，也可以評估；第 112 週不再評估。所以 25% 與 67% 是實際接受救援的比例，不等於曾經越過門檻的比例，也不能用來推算停藥後第幾週一定需要恢復用藥。""")
+    ev_tag(s, 'rct', '救援設計')
+    figure(s, MX, TOP, 600, 292, 'maintain-design-fig1.png',
+           '原圖：Horn DB, et al. Obesity 2025, Figure 1｜CC BY，未修改',
+           alt='SURMOUNT-MAINTAIN 設計示意：減重期、第 48 至 60 週的平台定義、維持期，以及第 84 週起回升達原減重量 50% 可接受救援')
+    cap(s, MX, 430, 600, '門檻依第 60 週的減重量計算：同樣是「回升一半」，公斤數不同')
+    for i, (lost, txt) in enumerate([(10, '回升 5 kg 即符合'), (30, '須回升 15 kg 才符合')]):
+        y = 460 + i * 58
+        s.text(MX, y, 116, 40, f'先減 {lost} kg', size=14.5, color='deep', bold=True, valign='m')
+        w_ = lost * 9
+        s.rect(MX + 120, y + 6, w_, 28, fill='tealT', r=6)
+        s.rect(MX + 120, y + 6, w_ / 2, 28, fill='coral', r=6)
+        s.text(MX + 120, y + 6, w_ / 2, 28, f'{lost // 2} kg', size=12.5, color='white', bold=True, align='c', valign='m')
+        s.text(MX + 120 + w_ + 12, y, 200, 40, txt, size=13.5, valign='m')
+    rx, rw = 690, 534
+    cap(s, rx, TOP - 2, rw, '第 84 週起實際接受救援的人，與救援的起始劑量')
+    res = [('8%', '11/138', 7.9, 'Lancet Methods：續用原 10 或 15 mg；最終 protocol §6.9.1：調至 12.5 mg、再至 15 mg（已達 15 mg 者維持）。實際加量人數未公開。'),
+           ('25%', '35/142', 24.6, '由 7.5 mg 起向上調整。'),
+           ('67%', '60/90', 66.7, '由每週 5 mg 重新開始。')]
+    for i, ((nm, col, tc), (pct, frac, v, reg)) in enumerate(zip(ARM3, res)):
+        y = 158 + i * 100
+        chip(s, rx, y, nm, fill=col, color=tc)
+        s.text(rx, y + 34, 96, 44, pct, size=30, color=ARM_NUM[i], bold=True, valign='m', lh=35)
+        s.text(rx + 92, y + 46, 60, 24, frac, size=12.5, color='slate', valign='m')
+        s.text(rx + 164, y - 2, rw - 164, 66, reg, size=12.5, valign='m')
+        s.rect(rx + 164, y + 70, rw - 164, 10, fill='mist', r=5)
+        s.rect(rx + 164, y + 70, (rw - 164) * v / 100, 10, fill=col, r=5)
+    ty, tx0, tw_ = 514, rx, rw - 10
+
+    def WX(wk):
+        return tx0 + (wk - 60) / 52 * tw_
+
+    cap(s, rx, 448, rw, '救援資格的評估時點（週）')
+    s.rect(WX(60), ty - 9, WX(84) - WX(60), 18, fill='mist', r=9)
+    s.text(WX(60), ty - 34, WX(84) - WX(60), 24, '前 24 週不提供救援', size=11.5, color='slate', align='c', valign='m')
+    s.line(WX(60), ty, WX(112), ty, color='slate', w=1.5)
+    for wk, kind in [(60, 'tick'), (72, 'tick'), (84, 'on'), (88, 'opt'), (92, 'opt'), (96, 'on'), (100, 'opt'), (104, 'on'), (112, 'tick')]:
+        if kind == 'on':
+            s.oval(WX(wk) - 8, ty - 8, 16, 16, fill='deep')
+        elif kind == 'opt':
+            s.oval(WX(wk) - 6, ty - 6, 12, 12, fill='line')
+        else:
+            s.line(WX(wk), ty - 6, WX(wk), ty + 6, color='slate', w=1.5)
+        s.text(WX(wk) - 22, ty + 12, 44, 18, str(wk), size=11.5, color='ink' if kind == 'on' else 'slate',
+               bold=(kind == 'on'), align='c', valign='m')
+    legend_x = legend_row(s, rx, ty + 34, [('deep', '固定評估'), ('line', '遠距改為到院時可評估')], size=11.5, gap=14)
+    s.text(legend_x, ty + 34, 150, 24, '第 112 週不評估', size=11.5, color='slate', valign='m')
+    band(s, '兩個不同的「三分之二」：5 mg 平台者平均保留約三分之二的減重量；安慰劑組約三分之二的人接受救援。', size=16.5)
+    S.append(s)
+
+    # ───────────────────────── 6 救援之前與三種分析 ─────────────────────────
+    s = Slide(kicker=SEC2, title='MAINTAIN 詳解｜救援前與三種分析：排序穩定，停藥組數值不穩', mins=2.0, section=SEC2,
+              source=f'{LAN}；Table 2、Figure 3B、3E 與圖說｜統計分析計畫 §4.1.2.1.3–4、§4.1.2.2.1。右圖依原文標示的估計值重繪',
+              notes="""
+救援之後的資料怎麼處理，對結論的影響有多大？這一張分兩部分回答。
+左邊是第 84 週，也就是開放救援之前。相對治療前，三組分別還輕 22.4%、18.7% 與 12.3%；5 毫克對安慰劑的差是負 6.4 個百分點，95% 信賴區間負 8.2 到負 4.7。平台者在這個時點的平均保留率是 101.9%、81.7% 與 52.6%。也就是說，降量優於停藥的方向，在需要對救援後資料作任何假設之前，就已經出現。
+右邊看第 112 週平台者的平均保留率，用三種分析各算一次。
+第一列是主要分析，修正治療策略估計目標：96.5%、67.9% 與 42.8%。第二列是支持性的療效估計目標，救援之後以救援前最差的觀察值代入：100.0%、70.5% 與 44.3%。第三列是不採用這種代入法的敏感度分析：續用組仍是 100.0%，5 毫克組 69.0%，幾乎不變；安慰劑組卻由 44.3% 掉到 6.0%。
+原因是安慰劑組有三分之二的人接受救援，採用哪一種缺失資料的假設，對這一組影響最大。統計分析計畫另外規劃了納入救援後實測資料的分析，但主報告與附錄都沒有列出這項結果。
+所以可以有把握地說，三種分析得到的排序是一致的；要留意試驗只檢定各劑量對安慰劑，沒有正式比較兩種劑量。至於「持續停藥一年究竟還能保留幾成」，目前的資料不足以回答。如果只挑沒有接受救援、而且有第 112 週體重的人來比較，安慰劑組會優先留下復胖較少的人，隨機分派的可比性也會受損。""")
+    ev_tag(s, 'rct', '預設的敏感度分析')
+    cap(s, MX, TOP - 2, 380, '第 84 週｜開放救援之前（相對治療前）')
+    w84 = [('−22.4%', '−23.8, −21.1'), ('−18.7%', '−20.1, −17.4'), ('−12.3%', '−13.7, −10.9')]
+    for i, ((nm, col, tc), (v, ci)) in enumerate(zip(ARM3, w84)):
+        y = 158 + i * 72
+        s.oval(MX, y + 14, 14, 14, fill=col)
+        s.text(MX + 26, y, 160, 26, nm, size=14.5, color='deep', bold=True, valign='m')
+        s.text(MX + 26, y + 26, 160, 22, f'95% CI {ci}', size=11.5, color='slate', valign='m')
+        s.text(MX + 196, y - 4, 184, 56, v, size=32, color=ARM_NUM[i], bold=True, align='r', valign='m', lh=37)
+        s.line(MX, y + 60, MX + 380, y + 60, color='line', w=1)
+    s.text(MX, 386, 380, 190, [
+        P('**對安慰劑的差（百分點；95% CI）**', color='deep', after=4),
+        P('MTD −10.1（−11.9, −8.4）', after=2),
+        P('5 mg **−6.4（−8.2, −4.7）**', after=12),
+        P('**平台者的平均保留率（療效估計目標）**', color='deep', after=4),
+        P('101.9%｜81.7%｜52.6%', after=2),
+        P('5 mg 對安慰劑 +29.1 百分點（21.5–36.8）', color='slate')], size=13.5)
+    px, lw_, aw = 476, 236, 470
+    ax0 = px + lw_ + 12
+
+    def RX(v):
+        return ax0 + v / 110 * aw
+
+    cap(s, px, TOP - 2, 748, '已達平台者平均保留的原減重量，第 112 週（%）：三種分析')
+    legend_row(s, ax0, 150, [(c, n) for n, c, _ in ARM3])
+    ana = [('主要分析', '修正治療策略估計目標（Table 2）', (96.5, 67.9, 42.8), False),
+           ('採 WOCF', '療效估計目標；救援後以最差觀察值代入', (100.0, 70.5, 44.3), False),
+           ('不採 WOCF', '療效估計目標；預設的敏感度分析', (100.0, 69.0, 6.0), True)]
+    ay = 184
+    s.line(RX(100), ay + 6, RX(100), ay + 3 * 98, color='slate', w=1, dash=True)
+    for i, (h_, sub, vals, hot) in enumerate(ana):
+        cy = ay + i * 98 + 60
+        s.text(px, cy - 30, lw_, 28, h_, size=14.5, color='deep', bold=True, valign='m')
+        s.text(px, cy - 2, lw_, 46, sub, size=12, color='slate')
+        s.line(RX(0), cy, RX(110), cy, color='line', w=2)
+        for k, ((_, col, tc), v) in enumerate(zip(ARM3, vals)):
+            if hot and k == 2:
+                s.oval(RX(v) - 19, cy - 19, 38, 38, fill='coralT')
+            s.oval(RX(v) - 9, cy - 9, 18, 18, fill=col)
+            s.text(RX(v) - 34, cy - 36, 68, 22, f'{v:.1f}', size=12.5, color=ARM_NUM[k], bold=True, align='c', valign='m')
+    by = ay + 3 * 98 + 4
+    s.line(RX(0), by, RX(110), by, color='slate', w=1.2)
+    for v in (0, 20, 40, 60, 80, 100):
+        s.line(RX(v), by, RX(v), by + 5, color='slate', w=1.2)
+        s.text(RX(v) - 30, by + 6, 60, 18, f'{v}%', size=11.5, color='slate', align='c')
+    s.text(px, by + 30, 748, 50,
+           'SAP：任一組的救援比例超過 60% 時，體重分析採 WOCF；安慰劑組符合（67%）。納入救援後實測體重的分析（SAP §4.1.2.1.4），未見於主報告與 Appendix 2。',
+           size=12, color='slate')
+    band(s, '三種分析的排序一致（兩種劑量未正式互比）；「停藥一年還保留幾成」隨缺失資料的假設由 44% 變成 6%。', size=16.5)
+    S.append(s)
+
+    # ───────────────────────── 7 食慾量表 ─────────────────────────
+    s = Slide(kicker=SEC2, title='MAINTAIN 詳解｜食慾量表：停藥約 12 週已回到治療前的水準', mins=1.4, section=SEC2,
+              source='Stanford FC, et al. ObesityWeek 2026（SURMOUNT-MAINTAIN 預設的探索性分析）。依原圖標示的數值重繪；未標示數值的時間點不繪',
+              notes="""
+食慾的變化會不會比磅秤更早出現？這是 ObesityWeek 發表的預設探索性分析，使用兩個量表：Power of Food Scale 評估享樂性飢餓，Food Craving Questionnaire 的精簡版評估對食物的渴求；分數越低表示改善越多。
+圖上只畫原圖有標示數值的時點。第 60 週是觀察平均，圖上標示的是 Power of Food Scale 比治療前低 0.7 分、食物渴求量表低 12.3 分；作者在結論中列出的各組範圍，是負 0.6 到負 0.7，以及負 11.7 到負 13.1。
+到第 112 週，續用原劑量的人是負 0.8 與負 13.0，降為 5 毫克的人是負 0.6 與負 10.3，大致保留用藥期間的改善；改為安慰劑的人只剩負 0.1 與負 1.1，幾乎回到治療前。對安慰劑的組間差，兩種劑量的 P 值都小於 0.001。
+更值得注意的是時間。作者的結論是，改用安慰劑的人，兩項量表在第 72 週、也就是停藥大約 12 週時，就已經回到治療前的水準；體重則是比較漸進地回升。原圖沒有標示第 72 週的數值，所以這裡不畫出來。
+這讓「最近比較容易餓嗎」、「開始想吃哪些食物」成為降量或停藥之後合理的問診問題。
+限制有四點：這是探索性終點，採療效估計目標；救援之後的資料以最後一次觀察值補上，而安慰劑組有三分之二接受救援，所以後段的數值有不少是救援前的分數；量表並沒有直接量測能量攝取；研究也沒有驗證用某個分數預測個人復胖的準確度。""")
+    ev_tag(s, 'conf')
+    panels = [('PFS（1–5 分）｜享樂性飢餓', 0.9, [-0.7, -0.8, -0.6, -0.1], '第 112 週對安慰劑的差：5 mg −0.4、MTD −0.6（均 P <0.001）'),
+              ('FCQ-T-r（15–90 分）｜食物渴求', 14.5, [-12.3, -13.0, -10.3, -1.1], '第 112 週對安慰劑的差：5 mg −9.1、MTD −11.9（均 P <0.001）')]
+    rlabs = [('第 60 週', '觀察平均', 'slate'), ('第 112 週', '續用 MTD', 'teal'), ('第 112 週', '降為 5 mg', 'amber'), ('第 112 週', '改為安慰劑', 'coral')]
+    for k, (ttl, vmax, vals, etd) in enumerate(panels):
+        x = MX + k * 420
+        cap(s, x, TOP - 2, 400, ttl, size=13.5, color='deep')
+        s.text(x, TOP + 22, 400, 20, '相對治療前的變化（分）；降低表示改善', size=11.5, color='slate', valign='m')
+        zx = x + 158
+        for i, ((wk, lab, col), v) in enumerate(zip(rlabs, vals)):
+            y = 182 + i * 56
+            s.text(x, y, 150, 22, lab, size=13.5, color='deep', bold=True, valign='m')
+            s.text(x, y + 20, 150, 20, wk, size=11.5, color='slate', valign='m')
+            bw_ = abs(v) / vmax * 180
+            s.rect(zx, y + 5, max(bw_, 4), 30, fill=col, r=5)
+            s.text(zx + max(bw_, 4) + 10, y, 70, 40, f'{v:+.1f}'.replace('-', '−'), size=16,
+                   color=('slate', 'teal', 'amberD', 'coral')[i], bold=True, valign='m')
+            if i == 0:
+                s.line(x, y + 48, x + 400, y + 48, color='line', w=1)
+        s.line(zx, 176, zx, 182 + 4 * 56 - 8, color='slate', w=1.2)
+        s.text(x, 412, 400, 44, etd, size=12.5, color='ink')
+    s.text(MX, 466, 820, 124, [
+        P('PFS：Power of Food Scale；FCQ-T-r：Food Craving Questionnaire–Trait–reduced。預設的探索性終點；療效估計目標、MMRM。', after=3),
+        P('第 60 週為圖上標示的觀察平均（作者結論列各組 −0.6 至 −0.7、−11.7 至 −13.1）；第 112 週為模型估計（138｜141｜90 人），救援後的資料以 LOCF 補值。', after=3),
+        P('量表並未直接量測能量攝取；研究沒有驗證以分數預測個人復胖的準確度。')], size=12, color='slate')
+    dx, dw = 906, 318
+    s.rect(dx, TOP, dw, 452, fill='deep', r=16)
+    s.text(dx + 26, TOP + 24, dw - 52, 24, '時間上的落差', size=13, color='tealL', bold=True, valign='m')
+    s.text(dx + 26, TOP + 52, dw - 52, 62, '第 72 週', size=40, color='white', bold=True, valign='m', lh=46)
+    s.text(dx + 26, TOP + 122, dw - 52, 26, '撤藥後約 12 週', size=14, color='mut', valign='m')
+    s.text(dx + 26, TOP + 158, dw - 52, 130,
+           '作者的結論：改用安慰劑者，兩項量表已回到治療前的水準；體重則較漸進地回升。原圖未標示第 72 週的數值。',
+           size=14.5, color='white')
+    s.line(dx + 26, TOP + 296, dx + dw - 26, TOP + 296, color='deep2', w=2)
+    s.text(dx + 26, TOP + 312, dw - 52, 24, '可用的問診問題', size=13, color='amberL', bold=True, valign='m')
+    s.text(dx + 26, TOP + 342, dw - 52, 90, [P('「最近比較容易餓嗎？」', after=6), P('「開始想吃哪些食物？」')],
+           size=16.5, color='white', bold=True)
+    band(s, '食慾恢復早於體重回升，可作為問診線索；量表分數能否預測個人復胖，尚未驗證。')
+    S.append(s)
+
+    # ───────────────────────── 8 誰適合降為 5 mg ─────────────────────────
+    s = Slide(kicker=SEC2, title='MAINTAIN 詳解｜誰適合降為 5 mg：三個比例與分母的數學關係', mins=1.6, section=SEC2,
+              source=f'{LAN}；Table 2｜Thethi TK, et al. ObesityWeek 2026（事後分析）｜Laffin LJ, et al. ESC 2026（事後分析）。右圖為教學例',
+              notes="""
+能不能事先挑出適合降到 5 毫克的人？目前有三個常被引用的比例，都來自同一個 5 毫克組。
+第一個是母試驗的 42.4%，118 人中的 50 人，條件是已達平台、而且保留至少八成。第二個是 ObesityWeek 的事後分析，以保留至少 75% 分組，142 人中 77 人符合，54.2%。第三個是歐洲心臟學會的事後分析，132 人中 69 人，52%，門檻同樣是 75%。這三個數字的門檻、分析集與缺失值處理都不同，要隨原報告閱讀，不能當作三份獨立的驗證。
+事後分析發現，前 8 週或前 60 週減重較多的人，後續比較容易維持。但這裡有一個數學上的關係，右圖用兩個人說明。兩個人同樣回升 5 公斤：先減 10 公斤的人，保留率是 50%；先減 30 公斤的人，保留率是 83%。回升的公斤數一樣，只因為分母不同，一個達標、一個沒有。
+所以「減得多的人比較容易達到保留門檻」的關聯，可能有一部分來自指標本身的分母。Table 2 另有以固定門檻定義的終點可以對照：隨機時已減重至少 15% 的人，一年後仍維持至少 15% 的比例，是續用組 94.2%、5 毫克組 64.9%、安慰劑組 22.3%。這一項採療效估計目標，屬於未納入多重性控制的其他次要終點，和 42.4% 的估計目標不同。
+結論是，目前沒有經過外部驗證的預測工具，可以替個別病人指定最佳的維持劑量；降量之後仍然要靠追蹤來判斷。""")
+    ev_tag(s, 'posthoc', '含會議報告')
+    cap(s, MX, TOP - 2, 540, '同一個 5 mg 組，三個「維持成功」的比例')
+    rr = [('42.4%', '已達平台，且保留 ≥80%', '50/118｜Lancet Table 2，關鍵次要終點'),
+          ('54.2%', '保留 ≥75%', '77/142｜ObesityWeek 2026，事後分析'),
+          ('52%', '保留 ≥75%', '69/132｜ESC 2026，事後分析')]
+    for i, (pct, defn, src_) in enumerate(rr):
+        y = 158 + i * 92
+        s.text(MX, y, 176, 70, pct, size=38, color='amberD', bold=True, valign='m', lh=44)
+        s.text(MX + 186, y + 8, 354, 28, defn, size=16.5, color='deep', bold=True, valign='m')
+        s.text(MX + 186, y + 38, 354, 24, src_, size=12.5, color='slate', valign='m')
+        s.line(MX, y + 80, MX + 540, y + 80, color='line', w=1)
+    s.text(MX, 444, 540, 130, [
+        P('門檻、分析集與缺失值的處理各不相同，須隨原報告閱讀；不是三份獨立的驗證。', after=8),
+        P('以固定門檻對照（Table 2；療效估計目標，未納入多重性控制）：隨機時已減重 ≥15% 者，一年後仍維持 ≥15% 的比例為 **94.2%｜64.9%｜22.3%**（100/106、71/109、16/71）。')],
+        size=13.5)
+    cx0, cw_ = 660, 564
+    cap(s, cx0, TOP - 2, cw_, '兩個人同樣回升 5 kg：保留率不同，只因為分母不同')
+    kgp = 14
+    for i, (who, lost, keep, pct, col, verdict) in enumerate([('A｜先減 10 kg', 10, 5, '50%', 'coral', '未達 75% 的門檻'),
+                                                             ('B｜先減 30 kg', 30, 25, '83%', 'teal', '達到門檻')]):
+        y = 164 + i * 122
+        s.text(cx0, y, 300, 26, who, size=16, color='deep', bold=True, valign='m')
+        s.rect(cx0, y + 34, keep * kgp - 2, 38, fill='teal', r=6)
+        s.text(cx0, y + 34, keep * kgp - 2, 38, f'保留 {keep}', size=12.5, color='white', bold=True, align='c', valign='m')
+        s.rect(cx0 + keep * kgp, y + 34, 5 * kgp, 38, fill='coralL', r=6)
+        s.text(cx0 + keep * kgp, y + 34, 5 * kgp, 38, '回升 5', size=12.5, color='ink', bold=True, align='c', valign='m')
+        s.text(cx0 + 436, y + 18, 128, 54, pct, size=34, color=col, bold=True, align='r', valign='m', lh=40)
+        s.text(cx0 + 380, y + 78, 184, 24, verdict, size=12.5, color='slate', align='r', valign='m')
+        s.text(cx0, y + 78, 300, 22, f'原減重量 {lost} kg', size=12, color='slate', valign='m')
+    s.line(cx0, 410, cx0 + cw_, 410, color='line', w=1)
+    s.text(cx0, 424, cw_, 30, '保留率 ＝（原減重量 − 回升量）÷ 原減重量', size=16, color='deep', bold=True, valign='m')
+    s.text(cx0, 462, cw_, 112, [
+        P('前 60 週減得越多，分母越大；同樣的回升量，就越容易達到保留門檻。', after=6),
+        P('「早期減重較多者較能維持」的關聯（事後分析），可能有一部分來自指標本身。')], size=13.5)
+    band(s, '目前沒有經外部驗證、可替個人指定維持劑量的預測工具；降量之後仍須以追蹤判斷。')
+    S.append(s)
+
+    # ───────────────────────── 9 耐受度 ─────────────────────────
+    s = Slide(kicker=SEC2, title='MAINTAIN 詳解｜耐受度：維持期的分母是已耐受高劑量的人', mins=1.6, section=SEC2,
+              source=f'{LAN}；Figure 2、Table 3 與正文的安全性結果；Appendix 2 Table S4（SF-36v2）、Table S5',
+              notes="""
+降低劑量能不能改善腸胃道耐受度？先看是誰留在分母裡。
+左邊是導入期。開始用藥的 441 人中，291 人、也就是 66%，通報過腸胃道不良事件；11 人、2%，因為腸胃道事件停用試驗治療。最後有 63 人沒有進入隨機期，其中 18 人的原因是不良事件。
+右邊是維持期，分母是實際接受分派試驗藥的人，而且不含救援之後的事件。至少一項不良事件：續用組 56%，5 毫克組 50%，安慰劑組 45%。噁心、嘔吐或腹瀉至少一項：14%、7% 與 3%，隨劑量降低而減少。嚴重不良事件是 0、2 與 1 人；三組都沒有人因為腸胃道事件停藥。導入期有一例死亡，研究者評估與治療無關；維持期沒有死亡。
+這些數字對已有症狀的病人有參考價值，但解讀要保守。能進入隨機期的人都已經耐受高劑量，最初因為不適而退出的人不在這張表的分母裡；安慰劑組比較早接受救援，而救援之後的事件沒有列入。所以不能用這三欄估計新用藥者的風險，也不能證明降量可以避免嚴重事件；試驗的規模與事件數也不足以比較罕見的傷害。
+最後一列是自評的身體功能。SF-36 身體功能分數到第 112 週相對治療前的變化，續用組比安慰劑高 1.9 分，5 毫克組高 1.2 分，後者的信賴區間跨過 0。體重與腰圍較好，並不保證病人感受得到功能上的差別。""")
+    ev_tag(s, 'rct', '安全性與自評功能')
+    cap(s, MX, TOP - 2, 470, '導入期 60 週｜441 人，開放標籤，調升至 MTD')
+    lead = [('66%', '291 人通報腸胃道不良事件', 66, 'deep'),
+            ('2%', '11 人因腸胃道事件停用試驗治療', 2.5, 'coral'),
+            ('14%', '63 人未進入隨機期；18 人因不良事件', 14.3, 'slate')]
+    for i, (pct, lab, v, col) in enumerate(lead):
+        y = 160 + i * 104
+        s.text(MX, y, 124, 60, pct, size=36, color=col, bold=True, valign='m', lh=42)
+        s.text(MX + 132, y + 2, 338, 46, lab, size=13.5, valign='m')
+        s.rect(MX + 132, y + 54, 338, 10, fill='mist', r=5)
+        s.rect(MX + 132, y + 54, 338 * v / 100, 10, fill=col, r=5)
+        if i < 2:
+            s.line(MX, y + 84, MX + 470, y + 84, color='line', w=1)
+    s.text(MX, 476, 470, 96, '進入隨機期的人都已耐受 ≥10 mg；最初因不適而退出的人，不在維持期安全性表的分母裡。',
+           size=13.5, color='slate')
+    rx, rw = 566, 658
+    cap(s, rx, TOP - 2, rw, '維持期 52 週｜實際接受分派試驗藥者（139｜142｜91 人）；不含救援後的事件')
+    meas = [('至少一項不良事件', [(56, '78/139'), (50, '71/142'), (45, '41/91')]),
+            ('噁心、嘔吐或腹瀉至少一項', [(14, '19/139'), (7, '10/142'), (3, '3/91')])]
+    for m, (ttl, vals) in enumerate(meas):
+        y = 158 + m * 124
+        s.text(rx, y, rw, 26, ttl, size=15, color='deep', bold=True, valign='m')
+        for k, ((nm, col, tc), (v, frac)) in enumerate(zip(ARM3, vals)):
+            yy = y + 32 + k * 28
+            s.text(rx, yy, 96, 22, nm, size=12.5, color='ink', valign='m')
+            s.rect(rx + 104, yy + 2, max(v / 100 * 400, 4), 18, fill=col, r=4)
+            s.text(rx + 104 + max(v / 100 * 400, 4) + 8, yy, 140, 22, f'**{v}%**（{frac}）', size=12.5, valign='m')
+    kv_table(s, rx, 414, rw, [
+        ('嚴重不良事件', '0｜2｜1 人（MTD｜5 mg｜安慰劑）；因腸胃道事件停藥 0｜0｜0 人'),
+        ('死亡', '導入期 1 例（研究者評估與治療無關）；維持期 0'),
+        ('自評身體功能', 'SF-36v2，第 0→112 週，對安慰劑：MTD +1.9 分（0.5–3.4）；5 mg +1.2 分（−0.2 至 2.6）'),
+    ], kw=128, row_h=36, size=13)
+    band(s, '維持期的分母是已耐受 ≥10 mg 的人，事件又多發生在加量期；不能據此估計新用藥者的風險，或證明降量可避免嚴重事件。', size=16)
+    S.append(s)
+
+    # ───────────────────────── 10 門診如何使用 ─────────────────────────
+    s = Slide(kicker=SEC2, title='MAINTAIN 詳解｜這項試驗能改變門診的哪一個決定', mins=2.0, section=SEC2,
+              source=f'{LAN}；Table 2 與救援設計。臨床轉譯為講者整理，未經試驗驗證',
+              notes="""
+最後回到門診：這項試驗真正能改變哪一個決定？分四種情境。
+第一種，病人已經達到健康目標，耐受原劑量，希望盡量保持成果。可以用原劑量組當作討論的起點：平均體重接近分派當時，平台者大約四分之三保留至少八成。但仍有 8% 的人接受救援，所以先記下要守住的是體重、腰圍、血壓，還是某一項生活功能。
+第二種，病人可以接受部分回升，希望降低用藥強度。每週 5 毫克是這項試驗實際測過的降量方式。可以用三個數字與病人討論：一年平均回升 6 公斤，大約四分之一的人接受救援，但平均比停藥少回升 6.8 公斤。如果食慾恢復、體重持續上升，或者共病的控制變差，就重新評估。
+第三種，必須停藥、想隔週施打、逐階減量，或者因為明顯不耐受才調整。這些都沒有對應的隨機組。試驗裡的停藥組仍然有生活型態支持與預設的救援，和門診的實際情況不同。這時應該記錄調整的原因，另外訂出可行的追蹤安排。
+第四種，病人有第 2 型糖尿病，tirzepatide 同時是降糖治療。試驗排除了糖尿病，只能協助說明體重面的決策；降糖治療要依目前的血糖與併用藥物另行規劃。
+右邊是一個實際的做法：在調整的那一天，先記錄體重、腰圍、血壓、食慾、攝取量與身體功能，並約定什麼變化要提早回診。試驗用的「回升 50%」是研究的救援規則，不是臨床上應該等待的門檻。這一部分屬於臨床轉譯，並沒有經過試驗驗證。""")
+    ev_tag(s, 'review', '由試驗到門診')
+    sc4 = [('teal', 'white', '耐受原劑量，希望盡量保持成果',
+            '以原劑量組為討論起點：平均體重接近分派時，平台者約四分之三保留 ≥80%；仍有 8% 接受救援。先記下要守住的是體重、腰圍、血壓，或哪一項功能。'),
+           ('amber', 'ink', '可接受部分回升，希望降低用藥強度',
+            '每週 5 mg 是這項試驗測試的降量方式：一年平均回升 6.0 kg、約四分之一接受救援，但比停藥少回升 6.8 kg（95% CI 5.2–8.4）。食慾恢復或共病變差時重新評估。'),
+           ('coral', 'white', '必須停藥、想隔週施打、逐階減量，或因不耐受而調整',
+            '沒有對應的隨機組。試驗中的停藥組仍有生活型態支持與預設的救援；應記錄調整的原因，另訂可行的追蹤安排。'),
+           ('indigo', 'white', '第 2 型糖尿病，tirzepatide 同時是降糖治療',
+            '試驗排除糖尿病，只能協助說明體重面的決策；降糖治療須依目前的血糖與併用藥物另行規劃。')]
+    for i, (col, tc, q, a) in enumerate(sc4):
+        y = 132 + i * 114
+        badge(s, MX, y + 2, 36, str(i + 1), fill=col, color=tc)
+        s.text(MX + 52, y, 700, 40, q, size=17, color='deep', bold=True, valign='m')
+        s.text(MX + 52, y + 40, 700, 62, a, size=13)
+        if i < 3:
+            s.line(MX, y + 106, MX + 752, y + 106, color='line', w=1)
+    dx, dw = 838, 386
+    s.rect(dx, TOP, dw, 452, fill='deep', r=16)
+    s.text(dx + 28, TOP + 24, dw - 56, 24, '調整劑量的那一天', size=13, color='tealL', bold=True, valign='m')
+    s.text(dx + 28, TOP + 50, dw - 56, 42, '先記錄六件事', size=22, color='white', bold=True, valign='m')
+    six = ['體重', '腰圍', '血壓', '食慾', '攝取量', '身體功能']
+    for i, t in enumerate(six):
+        cx_ = dx + 28 + (i % 3) * 112
+        cy_ = TOP + 104 + (i // 3) * 52
+        s.rect(cx_, cy_, 102, 40, fill='deep2', r=10)
+        s.text(cx_, cy_, 102, 40, t, size=15, color='white', bold=True, align='c', valign='m')
+    s.line(dx + 28, TOP + 224, dx + dw - 28, TOP + 224, color='deep2', w=2)
+    s.text(dx + 28, TOP + 240, dw - 56, 24, '約定提早回診的條件', size=13, color='amberL', bold=True, valign='m')
+    s.text(dx + 28, TOP + 270, dw - 56, 90, '例如居家血壓失控、食慾明顯恢復、體重持續上升，或進食與活動能力變差。',
+           size=14.5, color='white')
+    s.text(dx + 28, TOP + 372, dw - 56, 60, '試驗的「回升 50%」是研究用的救援規則，不是臨床上應等待的門檻。',
+           size=12.5, color='mut')
+    band(s, '證據最能回答「續用或降為 5 mg」；停藥方式、隔週施打與糖尿病族群，須在試驗之外另作判斷。')
+    S.append(s)
+    return S
+
+
+# ═════════════════════ 肌肉專題：降量或停藥後，肌肉會回來嗎 ═════════════════════
+def mark(s, cx, cy, kind, d=20):
+    """證據矩陣的記號：'y' 實測並報告、'p' 部分或間接、'n' 未量測或未報告"""
+    if kind == 'n':
+        s.oval(cx - d / 2, cy - d / 2, d, d, fill='line')
+        s.oval(cx - d / 2 + 3, cy - d / 2 + 3, d - 6, d - 6, fill='white')
+    else:
+        s.oval(cx - d / 2, cy - d / 2, d, d, fill='teal' if kind == 'y' else 'amber')
+
+
+def share_bar(s, x, y, w, h, parts, size=12.5):
+    """100% 堆疊橫條：parts = [(比例, 色名, 文字, 文字色)]"""
+    cx = x
+    for frac, col, lab, tc in parts:
+        pw = w * frac
+        s.rect(cx, y, pw - 2, h, fill=col, r=5)
+        if lab:
+            s.text(cx, y, pw - 2, h, lab, size=size, color=tc, bold=True, align='c', valign='m')
+        cx += pw
+
+
+def muscle_slides():
+    """依 muscle-after-incretin.zh-TW.md 撰寫；數值回查各原著全文、附錄與會議報告。"""
+    S = []
+
+    # ───────────────────────── 1 各試驗量了什麼 ─────────────────────────
+    s = Slide(kicker=SEC4, title='肌肉專題｜降量或停藥後，肌肉會回來嗎：各試驗量了什麼', mins=1.8, section=SEC4,
+              source='SURMOUNT-MAINTAIN（Lancet、ObesityWeek 2026）｜EMBRAZE｜ADA 2026 1676-P｜COURAGE｜BELIEVE｜S-LiTE｜T-REx；出處見後續各張',
+              notes="""
+接下來的幾張處理一個門診常被問到的問題：把 tirzepatide 降量或停掉之後，肌肉會不會回來？
+回答之前，先看每一項研究實際量了什麼。表的四個欄位是脂肪量、瘦體組織量、客觀肌力，以及身體功能。實心的綠點表示有量測並且報告；黃點表示只有部分或間接的資料；空心圓表示沒有量測，或者沒有報告。
+第一列是 SURMOUNT-MAINTAIN 的 DXA 次研究，也是這張表裡唯一隨機比較降量的一項。它報告了總脂肪與內臟脂肪；瘦體組織只以脂肪對瘦體組織的比值呈現；沒有客觀肌力；功能只有母試驗的自評問卷。
+中間四列是停藥之後的資料。EMBRAZE 四個欄位都有，但兩組同時停藥，沒有續用 tirzepatide 的對照。ADA 的 Yandle 摘要只有 13 人。COURAGE 與 BELIEVE 用的是 semaglutide，S-LiTE 用的是 liraglutide；三者都有組成，但停藥之後沒有客觀肌力。
+最後一列是 T-REx。它同時量了 DXA 與最大肌力，但介入的是用藥期間的阻力訓練，並沒有比較降量或停藥。
+所以右邊的三句話是目前可以回答的範圍。降為 5 毫克，可以保留較多減脂的成果，這有隨機證據；至於肌肉量與肌力，沒有可用的數字。停藥之後，DXA 的瘦體組織朝治療前回升，但手部出力與坐站測試沒有相應的變化。用藥期間加上阻力訓練，瘦體組織仍然下降，肌力卻上升。
+換句話說，「回來」的可能是瘦體組織、肌肉，或者肌力，這三件事要分開量。""")
+    ev_tag(s, 'mix', '隨機試驗、延伸追蹤與會議報告')
+    cols = ['脂肪量', '瘦體組織', '客觀肌力', '身體功能']
+    lx, cx0, cwid = MX + 76, MX + 430, 86
+    for k, c in enumerate(cols):
+        s.text(cx0 + k * cwid, TOP - 2, cwid, 26, c, size=13, color='deep', bold=True, align='c', valign='m')
+    s.line(MX, TOP + 30, MX + 774, TOP + 30, color='deep', w=2)
+    rows = [('降量', 'amber', 'ink', 'SURMOUNT-MAINTAIN DXA', '隨機：續用、降為 5 mg、停藥｜52 週',
+             [('y', ''), ('p', '僅 FM:LM'), ('n', ''), ('p', '自評問卷')]),
+            ('停藥', 'coral', 'white', 'EMBRAZE', '兩組同時停用 tirzepatide｜8 週，無續藥對照',
+             [('y', ''), ('y', ''), ('y', '手持測力計'), ('y', '坐站測試')]),
+            ('停藥', 'coral', 'white', 'Yandle（ADA 1676-P）', '停用 tirzepatide 4 個月｜13 人，無對照',
+             [('y', ''), ('y', ''), ('n', ''), ('n', '')]),
+            ('停藥', 'coral', 'white', 'COURAGE、BELIEVE', '停用 semaglutide 24–26 週｜未再隨機',
+             [('y', ''), ('y', ''), ('n', ''), ('n', '')]),
+            ('停藥', 'coral', 'white', 'S-LiTE', '停止介入後 1 年｜四組共 109 人回診',
+             [('y', ''), ('y', 'FFM'), ('n', ''), ('p', '自評問卷')]),
+            ('訓練', 'teal', 'white', 'T-REx', '隨機：用藥期間加阻力訓練｜40 週',
+             [('y', ''), ('y', ''), ('y', '三項 1RM'), ('n', '')])]
+    rh = 66
+    for i, (grp, gf, gc, name, sub, marks) in enumerate(rows):
+        y = TOP + 40 + i * rh
+        chip(s, MX, y + 10, grp, fill=gf, color=gc, size=12, padx=11)
+        s.text(lx, y, 350, 28, name, size=15, color='deep', bold=True, valign='m')
+        s.text(lx, y + 28, 350, 24, sub, size=11.5, color='slate', valign='m')
+        for k, (kind, lab) in enumerate(marks):
+            cx = cx0 + k * cwid + cwid / 2
+            mark(s, cx, y + (18 if lab else 27), kind)
+            if lab:
+                s.text(cx - cwid / 2, y + 31, cwid, 22, lab, size=11, color='slate', align='c', valign='m')
+        if i < len(rows) - 1:
+            s.line(MX, y + rh - 6, MX + 774, y + rh - 6, color='line', w=1)
+    ly = TOP + 40 + 6 * rh - 2
+    lxx = MX
+    for kind, lab in [('y', '實測並報告'), ('p', '部分或間接'), ('n', '未量測或未報告')]:
+        mark(s, lxx + 8, ly + 11, kind, d=14)
+        w_ = round(text_px(lab, 11.5) * 1.06 + 10)
+        s.text(lxx + 22, ly - 1, w_, 24, lab, size=11.5, color='slate', valign='m')
+        lxx += 22 + w_ + 18
+    dx, dw = 866, 358
+    s.rect(dx, TOP, dw, 452, fill='deep', r=16)
+    s.text(dx + 26, TOP + 22, dw - 52, 24, '目前可以回答的範圍', size=13, color='tealL', bold=True, valign='m')
+    ans = [('降為 5 mg', '保留較多減脂成果（隨機證據）。肌肉量與肌力，沒有可用的數字。'),
+           ('停藥', 'DXA 的 lean mass 朝治療前回升；出力與坐站沒有相應的變化。'),
+           ('用藥期間加阻力訓練', 'lean mass 仍下降，三項最大肌力卻上升。')]
+    ay = TOP + 58
+    for i, (h_, b_) in enumerate(ans):
+        s.text(dx + 26, ay, dw - 52, 30, h_, size=18, color='white', bold=True, valign='m')
+        s.text(dx + 26, ay + 34, dw - 52, 66, b_, size=14, color='mut')
+        ay += 108
+        if i < 2:
+            s.line(dx + 26, ay - 8, dx + dw - 26, ay - 8, color='deep2', w=2)
+    s.text(dx + 26, TOP + 384, dw - 52, 50, '「回來」的可能是瘦體組織、肌肉或肌力：三者須分別量測。',
+           size=14, color='amberL', bold=True, valign='m')
+    band(s, '降量保住的是減脂成果；「少用藥能否增加肌肉或肌力」，目前沒有直接的隨機比較。')
+    S.append(s)
+
+    # ───────────────────────── 2 MAINTAIN DXA 次研究 ─────────────────────────
+    s = Slide(kicker=SEC4, title='肌肉專題｜降為 5 mg：保留較多減脂成果，瘦體組織量未報告', mins=2.0, section=SEC4,
+              source='Heymsfield SB, et al. ObesityWeek 2026（slides 5–10），依原圖標示的數值重繪｜Horn DB, Lancet 2026；Appendix 1（protocol §10.11、SAP §6.7）',
+              notes="""
+先看隨機比較降量的資料，也就是 SURMOUNT-MAINTAIN 預先指定的 DXA 次研究，在 ObesityWeek 發表。
+圖上每一列都和用藥前的第 0 週比較。灰色的橫條是第 60 週全體可評估者的減幅，三個圓點是第 112 週各組的模型估計，越往右表示減得越多。
+第一列是體重：第 60 週減少 23.9%；一年之後，續用組 24.1%，5 毫克組 19.6%，安慰劑組 11.6%。第二列是總脂肪量：第 60 週減少 37.7%，之後是 37.3%、30.0% 與 17.3%；5 毫克對安慰劑的差是負 12.6 個百分點，95% 信賴區間負 21.1 到負 4.2。第三列是內臟脂肪：減少 45.0%、33.5% 與 13.8%，5 毫克對安慰劑相差負 19.8 個百分點。所以降到 5 毫克，一年之後仍然比停藥保留更多的脂肪減幅。
+第四列是脂肪量對瘦體組織量的比值。5 毫克組的估計方向有利，但對安慰劑的信賴區間跨過 0；續用組對安慰劑是負 0.14。要注意，比值下降只代表脂肪相對變少；即使瘦體組織也下降，只要脂肪降得更多，比值一樣會下降，所以不能由它推論肌肉增加。
+最下面一列是空的。最終計畫書把第 0 到 112 週全身瘦體組織量的變化列為次要目標，但這份會議報告沒有列出三組各自的數值，也沒有四肢肌肉量與肌力。
+另外有兩個限制。第一，分析要求三次符合時窗的掃描，可評估的只有 104 人，內臟脂肪 81 人。第二，計畫書安排達到救援門檻的人在救援之前掃描，報告沒有說明可評估者之中有多少屬於這種情形，所以不能假定每一筆「第 112 週」都是維持原分派 52 週之後的結果。統計分析計畫所寫的分析族群也和會議報告不同，而且這組檢定沒有校正多重比較。""")
+    ev_tag(s, 'conf', '預先指定的 DXA 次研究')
+    lw_, tx0, tw_ = 196, MX + 206, 404
+    ex = tx0 + tw_ + 36
+    cap(s, MX, TOP - 2, 640, '相對第 0 週的變化：第 60 週（全體）與第 112 週（各組）')
+    legend_row(s, MX, TOP + 24, [('line', '第 60 週，全體'), ('teal', '續用 MTD'), ('amber', '降為 5 mg'), ('coral', '改為安慰劑')], size=12)
+    cap(s, ex, TOP + 24, 200, '5 mg 對安慰劑的差', size=12)
+
+    def row(y, name, sub, w60, vals, vmax, fmt, etd, ci):
+        def TX(v):
+            return tx0 + abs(v) / vmax * tw_
+        s.text(MX, y - 6, lw_, 30, name, size=15.5, color='deep', bold=True, valign='m')
+        s.text(MX, y + 22, lw_, 24, sub, size=11.5, color='slate', valign='m')
+        s.rect(tx0, y + 6, TX(w60) - tx0, 14, fill='line', r=7)
+        s.text(TX(w60) - 104, y + 24, 124, 22, f'第 60 週 {fmt(w60)}', size=11, color='slate', align='r', valign='m')
+        for k, v in enumerate(vals):
+            s.oval(TX(v) - 9, y + 4, 18, 18, fill=ARM3[k][1])
+            if k == 0:      # 續用組在最右側：數值標在圓點右邊，避免與 5 mg 的標籤重疊
+                s.text(TX(v) + 14, y + 1, 60, 24, fmt(v), size=12, color=ARM_NUM[k], bold=True, valign='m')
+            else:
+                s.text(TX(v) - 32, y - 20, 64, 24, fmt(v), size=12, color=ARM_NUM[k], bold=True, align='c', valign='m')
+        s.text(ex, y - 8, 200, 30, etd, size=15, color='deep', bold=True, valign='m')
+        s.text(ex, y + 20, 200, 24, ci, size=11.5, color='slate', valign='m')
+
+    def pc(v):
+        return f'−{abs(v):.1f}'
+
+    def rt(v):
+        return f'−{abs(v):.2f}'
+
+    y0, rh = 206, 70
+    row(y0, '體重', '%；104 人', -23.9, (-24.1, -19.6, -11.6), 50, pc, '−7.9 百分點', '−13.1 至 −2.8')
+    row(y0 + rh, '總脂肪量', '%；47｜39｜18 人', -37.7, (-37.3, -30.0, -17.3), 50, pc, '−12.6 百分點', '−21.1 至 −4.2')
+    row(y0 + 2 * rh, '內臟脂肪量', '%；35｜34｜12 人', -42.3, (-45.0, -33.5, -13.8), 50, pc, '−19.8 百分點', '−35.7 至 −3.8')
+    row(y0 + 3 * rh, '脂肪／瘦體組織', 'FM:LM；比值的絕對變化', -0.26, (-0.25, -0.19, -0.11), 0.30, rt, '−0.08', '−0.17 至 +0.01')
+    ly = y0 + 4 * rh
+    s.text(MX, ly - 6, lw_, 30, '全身瘦體組織量', size=15.5, color='coral', bold=True, valign='m')
+    s.text(MX, ly + 22, lw_, 24, 'protocol 的次要目標', size=11.5, color='slate', valign='m')
+    s.line(tx0, ly + 13, tx0 + tw_, ly + 13, color='coral', w=2, dash=True)
+    s.text(ex, ly - 8, 200, 30, '未報告', size=15, color='coral', bold=True, valign='m')
+    s.text(ex, ly + 20, 200, 24, '四肢肌肉量、肌力亦無', size=11.5, color='slate', valign='m')
+    for i in range(4):
+        s.line(MX, y0 + i * rh + 50, ex + 200, y0 + i * rh + 50, color='line', w=1)
+    s.line(tx0, y0 - 22, tx0, ly + 40, color='slate', w=1.2)
+    s.text(tx0 + 8, ly + 42, 420, 22, '0 → 減幅越大（前三列的刻度 0–50%；FM:LM 0–0.30）', size=11, color='slate', valign='m')
+    note_list(s, 934, TOP, 290, [
+        ('脂肪：介於續用與停藥之間',
+         '5 mg 對安慰劑：總脂肪 −12.6、內臟脂肪 −19.8 百分點；兩者的 95% CI 均未跨過 0。'),
+        ('FM:LM 下降，不代表肌肉增加',
+         '脂肪降得比瘦體組織多，比值就會下降。5 mg 的區間跨過 0；MTD 對安慰劑為 −0.14（−0.23 至 −0.06）。'),
+        ('誰有第三次掃描',
+         '須有三次符合時窗的 DXA；達救援門檻者安排在救援前掃描。不能假定每筆「第 112 週」都是維持原分派 52 週後的結果。'),
+    ], head_size=15, body_size=12.5, gap=10)
+    band(s, '有隨機證據的是「脂肪保留較多」；降量能否增加肌肉量或肌力，這項試驗沒有可用的數字。', size=16.5)
+    S.append(s)
+
+    # ───────────────────────── 3 EMBRAZE ─────────────────────────
+    s = Slide(kicker=SEC4, title='肌肉專題｜EMBRAZE：停藥 8 週 lean mass 回升，肌力無相應變化', mins=1.9, section=SEC4,
+              source='Pratley RE, et al. Nat Med 2026;32:2673–8（EMBRAZE）；Table 2、Figure 2、Extended Data Table 2（完成者；描述性分析）',
+              notes="""
+停藥之後的瘦體組織，最直接的資料來自 EMBRAZE。
+這是雙盲的第 2 期試驗。102 人隨機分派為 tirzepatide 加上 apitegromab，或者 tirzepatide 加上安慰劑；apitegromab 是研究中的抗肌肉生長抑制素抗體。第 24 週兩組同時結束試驗用藥，第 32 週再做一次探索性的追蹤，所以第 24 到 32 週就是停藥後的八週。
+左邊是原著的 Figure 2b。兩組的瘦體組織都由第 24 週的低點回到接近治療前，脂肪量仍然明顯低於基線，體重則部分回升。
+右上是兩組之間瘦體組織的差距：治療結束時 apitegromab 組多保留 1.9 公斤，停藥八週之後縮小到 0.9 公斤，80% 信賴區間 0.3 到 1.5，名目 P 值 0.048。要注意，這是兩個先前治療組之間的差，試驗並沒有一組繼續使用 tirzepatide。
+右下是客觀的功能測試，都是相對治療前的平均變化。以最接近一般用藥的 tirzepatide 加安慰劑組來看，慣用手的最大出力在第 24 週是負 0.3 公斤，第 32 週是正 0.1 公斤；坐站測試的完成次數兩次都是增加 2.2 次。也就是說，DXA 的瘦體組織回升了，出力與起身的表現並沒有跟著改變。要注意兩點：這兩項功能在第 24 週本來就沒有低於治療前；原著只報告兩組之間沒有明顯差異，並沒有檢定第 24 到 32 週的組內變化。
+限制是：這些是完成者的描述性資料，兩個時點的有效人數略有不同，不能把兩個平均值相減當作每個人的成對變化；追蹤只有八週；也不能據此推論停藥與續藥對長期功能是等效的。""")
+    ev_tag(s, 'rct', '第 2 期；停藥後為探索性追蹤')
+    figure(s, MX, TOP, 540, 414, 'embraze-fig2b.png',
+           '原圖：Pratley RE, et al. Nat Med 2026, Fig. 2b（節錄 b 分圖）｜CC BY 4.0',
+           alt='EMBRAZE Figure 2b：兩組在第 0、24、32 週的 lean body mass、body fat mass 與體重變化；第 24 週停藥後 lean mass 朝基線回升')
+    s.text(MX, 546, 540, 46, '102 人隨機（51｜51），療效分析 43｜44 人。第 24 週兩組同時停藥，第 32 週為探索性追蹤；沒有續用 tirzepatide 的對照組。',
+           size=12, color='slate', valign='m')
+    rx, rw = 632, 592
+    cap(s, rx, TOP - 2, rw, 'apitegromab 組多保留的 lean mass（組間差；80% CI）')
+    s.text(rx, 154, 190, 60, '1.9 kg', size=38, color='deep', bold=True, valign='m', lh=44)
+    s.text(rx, 220, 240, 48, [P('第 24 週｜治療結束', after=1), P('1.2–2.7；名目 P = 0.0014', color='slate')], size=12.5)
+    s.chev(rx + 232, 166, 22, 36, fill='slate')
+    s.text(rx + 290, 154, 190, 60, '0.9 kg', size=38, color='coral', bold=True, valign='m', lh=44)
+    s.text(rx + 290, 220, 280, 48, [P('第 32 週｜停藥後 8 週', after=1), P('0.3–1.5；名目 P = 0.048', color='slate')], size=12.5)
+    s.line(rx, 278, rx + rw, 278, color='line', w=1)
+    cap(s, rx, 286, rw, '客觀功能：相對治療前的平均變化（n 為有效人數）')
+    c1, c2 = rx + 296, rx + 446
+    s.text(c1, 310, 140, 24, '第 24 週', size=12.5, color='slate', bold=True, align='c', valign='m')
+    s.text(c2, 310, 140, 24, '第 32 週', size=12.5, color='slate', bold=True, align='c', valign='m')
+    fn = [('慣用手最大出力（手持測力計，kg）',
+           [('tirzepatide＋安慰劑', '−0.3', '44', '+0.1', '43'), ('tirzepatide＋apitegromab', '+0.9', '43', '+1.0', '41')]),
+          ('坐站測試（完成次數）',
+           [('tirzepatide＋安慰劑', '+2.2', '44', '+2.2', '43'), ('tirzepatide＋apitegromab', '+2.4', '43', '+3.3', '42')])]
+    yy = 338
+    for g, (ttl, rs) in enumerate(fn):
+        s.text(rx, yy, rw, 28, ttl, size=14.5, color='deep', bold=True, valign='m')
+        yy += 30
+        for arm, a, na, b, nb in rs:
+            hot = arm.endswith('安慰劑')
+            s.text(rx + 12, yy, 280, 32, arm, size=13, color='ink', valign='m')
+            for cx_, v, n in ((c1, a, na), (c2, b, nb)):
+                s.text(cx_, yy - 2, 78, 36, v, size=19 if hot else 16, color='deep' if hot else 'slate', bold=True,
+                       align='r', valign='m')
+                s.text(cx_ + 84, yy, 58, 32, f'n={n}', size=11.5, color='slate', valign='m')
+            yy += 32
+        if g == 0:
+            s.line(rx, yy + 4, rx + rw, yy + 4, color='line', w=1)
+            yy += 12
+    s.text(rx, 546, rw, 46, 'tirzepatide＋安慰劑組第 32 週的出力變化，個人差異大（SD 6.9 kg）；兩個時點的有效人數不同，不可相減當作成對變化。',
+           size=12, color='slate', valign='m')
+    band(s, 'tirzepatide＋安慰劑組：lean mass 朝治療前回升，手部出力與坐站次數沒有相應的變化。', size=16.5)
+    S.append(s)
+
+    # ───────────────────────── 4 去程與回程 ─────────────────────────
+    s = Slide(kicker=SEC4, title='肌肉專題｜用藥期間減去多少瘦體組織，停藥後回來多少', mins=1.7, section=SEC4,
+              source='Look M, Diabetes Obes Metab 2025（SURMOUNT-1 DXA）｜Yandle, ADA 2026 1676-P｜Wong M, Obesity 2026;34(Suppl 1):112–20（病例系列）',
+              notes="""
+這一張把「去程」與「回程」的資料放在一起，三份研究的設計完全不同。
+左邊是用藥期間，SURMOUNT-1 的 DXA 次研究。有前後兩次掃描的是 160 人，tirzepatide 三種劑量合計 124 人，安慰劑 36 人。第 72 週時，tirzepatide 組的脂肪量減少 33.9%，瘦體組織量減少 10.9%；減去的重量大約 74% 是脂肪、26% 是瘦體組織，全身瘦體組織量平均少 5.6 公斤。
+中間是 ADA 的 Yandle 摘要。原來有 63 位肥胖成人分派到 tirzepatide 或飲食減重，治療 22 週；停藥四個月時有追蹤資料的，是原 tirzepatide 組的 13 人。摘要報告治療期間平均減少 12.5 公斤，瘦體組織占減重量的 40%；停藥之後，先前的減重量與胰島素敏感性的改善各逆轉大約 42%。作者分別報告回升的重量有 67% 是瘦體組織、38% 是脂肪，兩個數字加起來是 105%。摘要沒有提供可以重算的明細，也沒有信賴區間與續藥對照。所以適合引用的是「這個子群出現瘦體組織回升」，不能向病人承諾每復胖 1 公斤就補回 0.67 公斤的肌肉。
+右邊是 Wong 的回溯病例系列，處理的是延長注射間隔。30 人在體重平台之後降低施打頻率，其中 21 人用 tirzepatide、9 人用 semaglutide，平均追蹤 36.3 週。以生物電阻抗估計的骨骼肌量有上升的趨勢，但沒有達到統計顯著，P 值 0.21。另外有 4 人因為復胖，在第一次回診之前就回到每週施打，沒有列入分析；研究也沒有量肌力。
+三份資料合起來的提醒是：去程的 26% 不能直接套用到回程，因為降量或復胖期間的生理狀態、活動量與量測條件都不一樣。""")
+    ev_tag(s, 'mix', '次研究、會議摘要與病例系列')
+    cw3, gap3 = 362, 41
+    xs = [MX + i * (cw3 + gap3) for i in range(3)]
+    for x in xs[1:]:
+        s.line(x - gap3 / 2, TOP + 4, x - gap3 / 2, 578, color='line', w=1)
+    # 左：SURMOUNT-1 DXA
+    x = xs[0]
+    chip(s, x, TOP, '用藥期間｜72 週', fill='tealT')
+    s.text(x, TOP + 34, cw3, 32, 'SURMOUNT-1 DXA 次研究', size=17, color='deep', bold=True, valign='m')
+    s.text(x, TOP + 67, cw3, 24, '160 人：tirzepatide 124、安慰劑 36', size=12.5, color='slate', valign='m')
+    s.text(x, TOP + 98, 150, 68, '26%', size=44, color='teal', bold=True, valign='m', lh=50)
+    s.text(x + 136, TOP + 106, cw3 - 136, 50, '減去的重量中，瘦體組織所占的比例（tirzepatide）', size=13, valign='m')
+    share_bar(s, x, TOP + 172, cw3, 30, [(0.74, 'amber', '脂肪 74%', 'ink'), (0.26, 'teal', '瘦體 26%', 'white')])
+    yb = kv_table(s, x, TOP + 220, cw3, [
+        ('脂肪量', '−33.9%（安慰劑 −8.2%）'),
+        ('瘦體組織量', '−10.9%（安慰劑 −2.6%）'),
+        ('同上（kg）', '−5.6 kg（安慰劑 −1.2 kg）'),
+        ('體重', '−21.3%（安慰劑 −5.3%）'),
+    ], kw=104, row_h=36, size=13)
+    s.text(x, yb + 10, cw3, 50, '用藥期間的組平均；安慰劑組減去的重量為 75% 脂肪、25% 瘦體組織。', size=12.5, color='slate')
+    # 中：Yandle
+    x = xs[1]
+    chip(s, x, TOP, '停藥後｜4 個月', fill='coralT')
+    s.text(x, TOP + 34, cw3, 32, 'Yandle 等，ADA 2026 1676-P', size=17, color='deep', bold=True, valign='m')
+    s.text(x, TOP + 67, cw3, 24, '停藥後有追蹤資料者 13 人；會議摘要', size=12.5, color='slate', valign='m')
+    s.text(x, TOP + 98, 150, 68, '42%', size=44, color='coral', bold=True, valign='m', lh=50)
+    s.text(x + 136, TOP + 106, cw3 - 136, 50, '先前的減重量與胰島素敏感性的改善，各逆轉約 42%', size=13, valign='m')
+    unit = (cw3 - 4) / 1.05
+    s.rect(x, TOP + 172, unit * 0.67 - 2, 30, fill='teal', r=5)
+    s.text(x, TOP + 172, unit * 0.67 - 2, 30, '瘦體 67%', size=12.5, color='white', bold=True, align='c', valign='m')
+    s.rect(x + unit * 0.67, TOP + 172, unit * 0.38, 30, fill='amber', r=5)
+    s.text(x + unit * 0.67, TOP + 172, unit * 0.38, 30, '脂肪 38%', size=12.5, color='ink', bold=True, align='c', valign='m')
+    s.line(x + unit, TOP + 172, x + unit, TOP + 210, color='ink', w=1.5, dash=True)
+    s.text(x + unit - 70, TOP + 210, 80, 18, '100%', size=11, color='slate', align='r')
+    s.text(x, TOP + 232, cw3, 60, '作者分別報告的「回升重量的組成」，合計 105%；摘要沒有可重算的明細或信賴區間。',
+           size=12.5)
+    kv_table(s, x, TOP + 298, cw3, [
+        ('治療 22 週', '平均 −12.5 kg；瘦體組織占減重量的 40%'),
+        ('對照', '沒有同期隨機續藥的對照組'),
+    ], kw=104, row_h=36, size=13)
+    # 右：Wong
+    x = xs[2]
+    chip(s, x, TOP, '降低施打頻率｜平均 36.3 週', fill='amberT')
+    s.text(x, TOP + 34, cw3, 32, 'Wong 等，回溯病例系列', size=17, color='deep', bold=True, valign='m')
+    s.text(x, TOP + 67, cw3, 24, '30 人：tirzepatide 21、semaglutide 9', size=12.5, color='slate', valign='m')
+    s.text(x, TOP + 98, 190, 68, 'P = 0.21', size=32, color='amberD', bold=True, valign='m', lh=40)
+    s.text(x + 186, TOP + 100, cw3 - 186, 64, '骨骼肌量（BIA）上升的趨勢，未達統計顯著', size=12.5, valign='m')
+    yb = kv_table(s, x, TOP + 172, cw3, [
+        ('量測', 'InBody 570 生物電阻抗；未測肌力'),
+        ('各時點人數', '治療前 23、平台 24、維持期 20 人'),
+        ('未列入', '4 人因復胖，在首次回診前回到每週施打'),
+        ('設計', '單次劑量不變、拉長間隔；兩種藥未分別估計'),
+    ], kw=96, row_h=36, size=12.5)
+    s.text(x, yb + 10, cw3, 50, '有選擇的樣本，不能取代每週 5 mg 的隨機比較。', size=12.5, color='slate')
+    band(s, '去程的 26% 不能直接套用到回程：降量或復胖期間的生理、活動量與量測條件都不同。')
+    S.append(s)
+
+    # ───────────────────────── 5 三種分母 ─────────────────────────
+    s = Slide(kicker=SEC4, title='肌肉專題｜其他撤藥研究的「復胖組成」：三個研究、三種分母', mins=1.7, section=SEC4,
+              source='Mosenzon O, Lancet 2026（COURAGE）｜BELIEVE：Nat Med 2026 與 EASD 2026 OP 112｜Jensen SBK, eClinicalMedicine 2024（S-LiTE）。數值重繪',
+              notes="""
+其他撤藥研究常被拿來回答「復胖的重量有幾成是肌肉」，但三個研究用的是三種不同的分母。
+第一列是 COURAGE 的 Part A。受試者在第 26 週停用 semaglutide，追蹤到第 52 週。接著使用安慰劑的人，脂肪增加 2.4 公斤、瘦體組織增加 2.2 公斤；接著使用 trevogrumab 的人，是 1.9 與 3.6 公斤。圖上的 48% 與 65%，是瘦體組織除以「脂肪加瘦體組織」的增加量。治療序列在第 0 週就已經分派，第 26 週並沒有重新隨機，功能結果也沒有系統性的評估。
+第二列是 BELIEVE 的延伸追蹤。兩個 semaglutide 單藥組在第 72 週停藥，第 96 週做 DXA；作者報告回升的重量大約 75% 是脂肪。這裡的分母是回升的體重，而且握力只報告到用藥的第 72 週。
+第三列是 S-LiTE。它報告的不是比例，而是由飲食減重之後的第 0 週算到第 104 週的公斤數，中間包含一年的治療與一年的停治。原 liraglutide 單藥組的去脂體重增加 3.6 公斤、脂肪增加 4.3 公斤；原合併運動組是 2.4 與 0.1 公斤。
+S-LiTE 還有一個值得注意的組合：單藥組的去脂體重點估計比較高，自評的身體功能卻比第 0 週下降 6.1 分；合併運動組是上升 3.9 分，信賴區間跨過 0。組織量比較多，並不表示功能比較好。
+所以這三個數字不能相加，也不能取平均。它們的分母、先前的減重歷程與後續的治療都不一樣，而且沒有一個是 tirzepatide 降量之後的資料。""")
+    ev_tag(s, 'mix', '第 2 期試驗、延伸追蹤與會議報告')
+    bx, bw_ = MX + 290, 440
+    rxx = MX + 290 + 440 + 36
+    rww = MX + CW - rxx
+    legend_row(s, bx, TOP - 2, [('teal', '瘦體組織（S-LiTE 為 FFM）'), ('amber', '脂肪'), ('line', '未報告')], size=12)
+    cap(s, rxx, TOP - 2, rww, '外推的條件')
+    rows3 = [('COURAGE Part A', 'semaglutide 26 週後停藥；追蹤至第 52 週',
+              '分母：脂肪＋瘦體組織的增加量',
+              '脂肪 +2.4、瘦體組織 +2.2 kg；trevogrumab 組 +1.9、+3.6 kg。第 26 週未重新分派；功能未系統性評估。'),
+             ('BELIEVE 延伸', 'semaglutide 單藥第 72 週停藥；第 96 週 DXA',
+              '分母：回升的體重',
+              '每週 1.0 或 2.4 mg；停藥時未再隨機。握力只報告到用藥第 72 週。會議報告。'),
+             ('S-LiTE', 'liraglutide ± 運動 52 週；停治後追蹤至第 104 週',
+              '不是比例：第 0→104 週的公斤數（含一年治療）',
+              '自評身體功能（SF-36）：單藥組 −6.1 分（−10.9 至 −1.3），合併運動組 +3.9 分（−1.2 至 9.0）。停治後未測最大肌力。')]
+    rh3 = 148
+    for i, (name, sub, denom, cond) in enumerate(rows3):
+        y = TOP + 34 + i * rh3
+        s.text(MX, y - 2, 270, 32, name, size=18, color='deep', bold=True, valign='m')
+        s.text(MX, y + 34, 270, 46, sub, size=12.5, color='slate')
+        s.text(bx, y, bw_, 24, denom, size=12.5, color='deep', bold=True, valign='m')
+        s.text(rxx, y, rww, 126, cond, size=13)
+        if i < 2:
+            s.line(MX, y + rh3 - 12, MX + CW, y + rh3 - 12, color='line', w=1)
+    # COURAGE：兩條 100% 橫條
+    y = TOP + 34 + 26
+    for j, (lab, lean) in enumerate([('接安慰劑（42 人）', 0.48), ('接 trevogrumab（50 人）', 0.65)]):
+        yy = y + j * 52
+        s.text(bx, yy, bw_, 22, lab, size=11.5, color='slate', valign='m')
+        share_bar(s, bx, yy + 23, bw_, 24, [(lean, 'teal', f'瘦體組織 {round(lean * 100)}%', 'white'),
+                                           (1 - lean, 'amber', f'脂肪 {round((1 - lean) * 100)}%', 'ink')])
+    # BELIEVE：一條
+    y = TOP + 34 + rh3 + 26
+    s.text(bx, y, bw_, 22, 'semaglutide 單藥組（每週 1.0 或 2.4 mg）', size=11.5, color='slate', valign='m')
+    share_bar(s, bx, y + 23, bw_, 24, [(0.25, 'line', '', 'ink'), (0.75, 'amber', '脂肪約 75%', 'ink')])
+    s.text(bx, y + 56, bw_, 46, 'lean mass 部分回升，摘要未列比例。各組 hsCRP 仍比治療前低逾 35%。', size=12, color='slate')
+    # S-LiTE：公斤橫條
+    y = TOP + 34 + 2 * rh3 + 28
+    kg = 44
+    for j, (lab, ffm, fat) in enumerate([('原 liraglutide 單藥', 3.6, 4.3), ('原 liraglutide＋運動', 2.4, 0.1)]):
+        yy = y + j * 50
+        s.text(bx, yy, 190, 44, lab, size=12, color='ink', valign='m')
+        for k, (v, col) in enumerate([(ffm, 'teal'), (fat, 'amber')]):
+            by_ = yy + k * 22
+            s.rect(bx + 194, by_ + 1, max(v * kg, 4), 18, fill=col, r=4)
+            s.text(bx + 194 + max(v * kg, 4) + 8, by_ - 2, 80, 24, f'+{v:.1f} kg', size=12,
+                   color='teal' if col == 'teal' else 'amberD', bold=True, valign='m')
+    band(s, '三個數字的分母、先前的減重歷程與後續治療都不同：不可相加或取平均，也都不是 tirzepatide 降量的資料。', size=16)
+    S.append(s)
+
+    # ───────────────────────── 6 T-REx ─────────────────────────
+    s = Slide(kicker=SEC4, title='肌肉專題｜T-REx：用藥時加阻力訓練，瘦體組織仍下降、肌力上升', mins=2.0, section=SEC4,
+              source='Green DJ, et al. Nat Med 2026（doi:10.1038/s41591-026-04752-5）；Table 1、Figures 3–4、Extended Data Table 4。右圖：kg 依 Table 1、% 依正文重繪',
+              notes="""
+有沒有同時量了瘦體組織與肌力，而且兩者走向不同的試驗？有，就是 T-REx。
+120 位過重或肥胖的成人，平均年齡大約 57 到 58 歲，全部使用 tirzepatide 40 週。其中 61 人維持平常的活動，59 人另外加上每週三次、在中心監督下進行的阻力訓練。兩組都用藥，所以隨機比較估計的是「在用藥之上加訓練」的效果。
+左邊是原著的 Figure 3，未經修改。A 圖是體重，兩組的曲線幾乎重疊，分別減少 22.61 與 22.28 公斤；B 圖的脂肪量也相近。C 圖與 D 圖是全身與四肢的瘦體軟組織：兩組都下降，訓練組下降得比較少。全身瘦體軟組織是減少 4.67 對 3.57 公斤，訓練組多保留 1.09 公斤；兩個共同主要終點經過校正，所以正文報告的是 97.5% 信賴區間，0.43 到 1.75。
+右邊重繪三項最大肌力，也就是一次反覆最大負重；公斤數取自 Table 1，百分比取自正文。只用藥的一組，臥推、滑輪下拉與膝伸分別減少 4.09、4.42 與 4.42 公斤，正文寫的是下降 8.4%、6.5% 與 9.0%；加上訓練的一組則增加 4.68、8.58 與 5.88 公斤，上升 10.7%、15.7% 與 17.5%。這些百分比無法用 Table 1 的基線平均值直接換算出來，引用時請以原文的寫法為準。
+所以訓練組的瘦體組織仍然減少了 3.6 公斤，三項肌力卻全部上升。瘦體組織量與肌力可以朝不同的方向走。
+右下還有一個細節：膝伸的負重除以體重之後，兩組都上升。只用藥的一組，絕對出力是下降的，比值上升來自體重下降得更多；訓練組則是絕對出力與比值都上升。所以「走樓梯變輕鬆」與「能推動的重量變少」可以同時成立，要看問的是絕對出力還是相對體重的出力。
+限制是：運動介入無法盲性，肌力測試人員也可能知道分組，作者以標準化的流程降低偏差；DXA 量的是瘦體軟組織，不能直接等同骨骼肌量；受試者是沒有糖尿病與心血管疾病、原本少活動的中老年人；試驗也沒有在達標之後把人隨機分派到降量或停藥。""")
+    ev_tag(s, 'rct', '隨機；120 人，40 週')
+    figure(s, MX, TOP, 520, 330, 'trex-fig3.png',
+           '原圖：Green DJ, et al. Nat Med 2026, Fig. 3｜CC BY-NC-ND 4.0，未修改',
+           alt='T-REx Figure 3：兩組 40 週內體重、總脂肪量、全身與四肢瘦體軟組織量的變化；體重與脂肪量兩組相近，瘦體軟組織在阻力訓練組下降較少')
+    s.table(MX, 464, [156, 90, 90, 184], ['0→40 週，kg', '平常活動', '阻力訓練', '組間差（CI）*'],
+            [['體重', '−22.61', '−22.28', 'P = 0.69'],
+             ['全身瘦體軟組織', '−4.67', '**−3.57**', '**1.09**（0.43–1.75）'],
+             ['四肢瘦體軟組織', '−3.55', '**−2.92**', '**0.63**（0.30–0.96）']],
+            head_h=26, row_h=26, size=12, head_size=12, head_fill=['deep', 'slate', 'teal', 'deep'])
+    s.text(MX, 570, 520, 22, '*全身為共同主要終點，97.5% CI；四肢為 95% CI。', size=11, color='slate', valign='m')
+    rx, rw = 610, 614
+    cap(s, rx, TOP - 2, rw, '三項最大肌力（1RM）：第 0→40 週的平均變化')
+    legend_row(s, rx, TOP + 22, [('slate', 'tirzepatide＋平常活動（61 人）'), ('teal', 'tirzepatide＋阻力訓練（59 人）')], size=12)
+    ppk = 26.0
+    zx = rx + 300
+    ex3 = [('臥推', -4.09, 4.68, '−8.4%', '+10.7%'), ('滑輪下拉', -4.42, 8.58, '−6.5%', '+15.7%'), ('膝伸', -4.42, 5.88, '−9.0%', '+17.5%')]
+    gy = TOP + 64
+    for i, (nm, a, b, pa, pb) in enumerate(ex3):
+        y = gy + i * 80
+        s.text(rx, y, 110, 58, nm, size=15.5, color='deep', bold=True, valign='m')
+        s.rect(zx + a * ppk, y, -a * ppk, 26, fill='slate', r=4)
+        s.text(zx + a * ppk, y, -a * ppk, 26, f'−{abs(a):.2f} kg', size=12, color='white', bold=True, align='c', valign='m')
+        s.text(zx + a * ppk - 72, y, 64, 26, pa, size=12, color='slate', bold=True, align='r', valign='m')
+        s.rect(zx, y + 30, b * ppk, 26, fill='teal', r=4)
+        s.text(zx, y + 30, b * ppk, 26, f'+{b:.2f} kg', size=12, color='white', bold=True, align='c', valign='m')
+        s.text(zx + b * ppk + 8, y + 30, 70, 26, pb, size=12, color='teal', bold=True, valign='m')
+    s.line(zx, gy - 8, zx, gy + 3 * 80 - 16, color='ink', w=1.5)
+    ny = gy + 3 * 80 - 4
+    s.line(rx, ny, rx + rw, ny, color='line', w=1)
+    s.text(rx, ny + 10, 296, 106, [
+        P('**絕對出力與相對體重的出力**', color='deep', after=3),
+        P('膝伸負重 ÷ 體重：兩組都上升（+0.073 對 +0.202）。平常活動組的絕對出力下降，比值上升來自體重降得更多。')], size=12.5)
+    s.text(rx + 318, ny + 10, 296, 106, [
+        P('**限制**', color='deep', after=3),
+        P('肌力測試者未能盲性。DXA 的瘦體軟組織不等於骨骼肌量。受試者無糖尿病、原本少活動；未比較降量或停藥。')], size=12.5)
+    band(s, '兩組減重幅度相近；訓練組的 lean mass 仍下降，三項肌力卻上升：瘦體組織量與肌力的走向可以不同。', size=16.5)
+    S.append(s)
+
+    # ───────────────────────── 7 三個層次的量測 ─────────────────────────
+    s = Slide(kicker=SEC4, title='肌肉專題｜讀到 lean mass 回升：先分清楚三個層次的量測', mins=2.0, section=SEC4,
+              source='Cruz-Jentoft AJ, et al. Age Ageing 2019（EWGSOP2）｜Look M, Diabetes Obes Metab 2025｜Green DJ, Nat Med 2026。臨床轉譯未經試驗驗證',
+              notes="""
+最後把前面的資料整理成門診可以用的判讀方式。讀到瘦體組織回升時，先分清楚量的是哪一個層次。
+第一個層次是組織的重量：體重回升主要伴隨哪一種組織增加？適合的工具是同一個人的體重、腰圍，以及有臨床需要時成對的全身 DXA，脂肪與瘦體軟組織各列公斤數。要註記用藥、降量、停藥與掃描的日期，盡量用同一台儀器、相近的量測條件。DXA 的軟組織估計會受水合狀態影響，而且包含器官這類非肌肉的組織；去脂體重通常還包含骨礦物。
+第二個層次是骨骼肌本身的量、分布與品質。DXA 的四肢瘦體組織比較接近四肢的肌肉量；MRI 或電腦斷層可以依部位評估肌肉的體積、橫截面積，或者脂肪浸潤。各種方法量到的組織範圍不同，結果仍然要和同時實測的肌力與功能對照。
+第三個層次最接近病人的感受：腿有沒有力，能不能起身、外出。工具是握力、五次坐站測試，必要時加測步速。要區分絕對出力與相對體重的出力，並且記錄疼痛、活動量與跌倒史。歐洲的肌少症共識 EWGSOP2，也是把肌力、肌量與身體表現分別納入評估。
+下方是一個例子。病人降到 5 毫克之後重了幾公斤，卻覺得站起來更吃力。第一步，以改藥當天為起點，回顧腰圍、進食能力、活動量、阻力訓練與近期的疾病。第二步，用相同的方式重測起身或握力。第三步是判讀：如果腰圍變大而功能下降，增加的體重就不能當作「肌肉修復」的證據；如果功能改善而瘦體組織略降，再區分是訓練帶來的出力改善，還是持續攝取不足。
+這些屬於臨床轉譯。目前沒有試驗驗證過，用一次 DXA、握力，或者復胖的百分比，來替個別病人決定劑量。""")
+    ev_tag(s, 'review', '量測與臨床轉譯')
+    s.line(MX, TOP + 12, MX + CW - 14, TOP + 12, color='slate', w=1.5)
+    s.chev(MX + CW - 16, TOP + 3, 12, 18, fill='slate')
+    s.rect(MX, TOP, 112, 24, fill='white')
+    s.text(MX, TOP, 112, 24, '組織的重量', size=12.5, color='slate', bold=True, valign='m')
+    s.rect(MX + CW - 190, TOP, 168, 24, fill='white')
+    s.text(MX + CW - 190, TOP, 164, 24, '病人做得到的事', size=12.5, color='slate', bold=True, align='r', valign='m')
+    tiers = [('1', 'slate', '回升的是哪一種組織？', '體重、腰圍、成對的全身 DXA',
+              '脂肪與 lean soft tissue 各列公斤數；註記用藥、降量、停藥與掃描的日期，盡量同一台儀器、相近的量測條件。',
+              'DXA 的軟組織估計受水合狀態影響，且包含器官；FFM 通常也含骨礦物。'),
+             ('2', 'indigo', '骨骼肌的量、分布與品質？', '四肢 lean mass；MRI 或 CT',
+              '四肢 lean mass 較接近四肢肌量；MRI／CT 可依部位評估肌肉體積、橫截面積或脂肪浸潤。',
+              '各方法量到的組織範圍不同，仍須與同時實測的肌力、功能對照。'),
+             ('3', 'teal', '有沒有力，能不能起身、外出？', '握力、五次坐站、步速',
+              '區分絕對出力與相對體重的出力；記錄疼痛、活動量與跌倒史。以相同姿勢、椅高或握力計重測。',
+              'EWGSOP2 把肌力、肌量與身體表現分別納入肌少症的評估。')]
+    cw3, gap3 = 362, 41
+    for i, (no, col, q, tool, body, cav) in enumerate(tiers):
+        x = MX + i * (cw3 + gap3)
+        y = TOP + 40
+        badge(s, x, y, 30, no, fill=col, size=13)
+        s.text(x + 40, y, cw3 - 40, 30, q, size=13.5, color='slate', bold=True, valign='m')
+        s.text(x, y + 36, cw3, 36, tool, size=18.5, color='deep', bold=True, valign='m')
+        s.text(x, y + 78, cw3, 84, body, size=13)
+        s.text(x, y + 164, cw3, 46, cav, size=12, color='slate')
+        if i:
+            s.line(x - gap3 / 2, y, x - gap3 / 2, y + 206, color='line', w=1)
+    sy = 394
+    s.rect(MX, sy, CW, 190, fill='mist', r=14)
+    s.text(MX + 24, sy + 14, 330, 24, '改變劑量時怎麼用', size=13, color='teal', bold=True, valign='m')
+    s.text(MX + 24, sy + 44, 296, 100, '例：降為 5 mg 後重了幾公斤，卻覺得起身更吃力。', size=17, color='deep', bold=True,
+           lh=24)
+    steps = [('以改藥當天為起點', '回顧腰圍、進食能力、活動量、阻力訓練與近期疾病。'),
+             ('用相同方式重測', '起身（坐站）或握力；同樣的椅高、姿勢與握力計。'),
+             ('判讀', '腰圍變大且功能下降：增加的體重不是「肌肉修復」的證據。功能改善而 lean mass 略降：區分訓練的效果與攝取不足。')]
+    sx = MX + 350
+    sw = [230, 230, 318]
+    for i, (h_, b_) in enumerate(steps):
+        badge(s, sx, sy + 18, 28, str(i + 1), fill='deep', size=12)
+        s.text(sx + 38, sy + 16, sw[i] - 46, 32, h_, size=15, color='deep', bold=True, valign='m')
+        s.text(sx, sy + 56, sw[i] - 14, 126, b_, size=13)
+        sx += sw[i]
+    band(s, '把病人最想守住的活動定為追蹤目標；沒有試驗驗證過以單一 DXA、握力或復胖百分比來決定劑量。', size=16.5)
+    S.append(s)
+    return S
 
 
 def build_deck():
@@ -562,7 +1545,7 @@ Semaglutide 組在第 68 週平均減重 17.3%，停治後一年回升 11.6 個�
 
     # ═════════════════════ 第二段 ═════════════════════
     D.append(divider('二', '維持策略的隨機試驗：續用、降量、轉口服',
-                     '指引立場、持續治療的長期資料、SURMOUNT-MAINTAIN 與 ATTAIN-MAINTAIN，以及並排比較與方法學判讀', """
+                     '指引立場、持續治療的長期資料、SURMOUNT-MAINTAIN（含十張詳解）與 ATTAIN-MAINTAIN，以及並排比較與方法學判讀', """
 第二段是今天的核心：續用、降量與轉換口服，各有哪些隨機試驗證據。""", SEC2))
 
     # ───────────────────────── 指引 ─────────────────────────
@@ -806,6 +1789,9 @@ SELECT 追蹤到 208 週，減重 10.2%，安慰劑組 1.5%。數值較小並不
     ], head_size=15.5, body_size=13, pad=14)
     band(s, '降量的代價不限於體重：腰圍、血壓、血糖與血脂應一併追蹤；各項仍優於治療前。')
     D.append(s)
+
+    # ───────────────────────── MAINTAIN 詳解（10 張） ─────────────────────────
+    D.extend(maintain_detail())
 
     # ───────────────────────── ATTAIN 設計 ─────────────────────────
     s = Slide(kicker=SEC2, title='ATTAIN-MAINTAIN：注射治療 72 週後轉換口服 orforglipron', mins=1.2, section=SEC2,
@@ -1610,34 +2596,28 @@ Bunck 等人把 69 位使用 metformin 的第 2 型糖尿病病人，隨機分�
 
     # ═════════════════════ 第四段 ═════════════════════
     D.append(divider('五', '體組成、功能與生活型態介入',
-                     '回升體重的組成、過度減重與攝食不足、飲食減重後的維持介入（C 組），以及運動在停治後的角色', """
-第五段討論兩個問題：回升的體重由什麼組成，以及營養與運動介入在維持期的證據。""", SEC4))
+                     '回升體重的組成、專題「降量或停藥後，肌肉會回來嗎」、過度減重與攝食不足、飲食減重後的維持介入（C 組），以及運動在停治後的角色', """
+第五段討論三個問題：回升的體重由什麼組成；降量或停藥之後，肌肉與肌力會不會回來；以及營養與運動介入在維持期的證據。""", SEC4))
 
     # ───────────────────────── 體組成 ─────────────────────────
     s = Slide(kicker=SEC4, title='體組成：回升的組成可被改變，但尚未證實可防止回升', mins=1.5, section=SEC4,
-              source='Mosenzon O, Lancet 2026（COURAGE；依報告數值重繪）｜Heymsfield SB, ObesityWeek 2026（DXA 次研究）｜BELIEVE, EASD 2026 OP 112',
+              source='Mosenzon O, Lancet 2026（COURAGE；Figure 4 與 Appendix，數值重繪）｜BELIEVE 延伸, EASD 2026 OP 112｜Lim S, EASD 2026 SP21（未發表）',
               notes="""
 體重回升的幅度相近時，組成可以不同。
 左上是依 COURAGE 報告數值重繪的圖。COURAGE 是第 2 期試驗；受試者使用 semaglutide 26 週後停藥，一組改為安慰劑，一組改為抗肌肉生長抑制素的單株抗體 trevogrumab，以 DXA 追蹤到第 52 週。
-轉為安慰劑者，脂肪增加 2.4 公斤，瘦體組織增加 2.2 公斤；轉為 trevogrumab 者，脂肪增加 1.9 公斤，瘦體組織增加 3.6 公斤。兩組體重都回升，第 52 週的體重差是 1.0 個百分點，信賴區間跨過 0；體重的分析是 74 與 76 人，DXA 則是其中的 42 與 50 人。也就是說，這個藥物改變了回升的組成，但沒有證實能防止體重回升。
-左下是 SURMOUNT-MAINTAIN 的 DXA 次研究，104 人，是在 ObesityWeek 發表的會議資料。第 112 週相對治療前，續用組脂肪量減少 37.3%，降為 5 毫克組 30.0%，安慰劑組 17.3%；內臟脂肪的梯度相同，但第 112 週有內臟脂肪資料的只有 35、34 與 12 人。降量之後，脂肪量的改善介於續用與撤藥之間，與體重的結果一致。
+轉為安慰劑者，脂肪增加 2.4 公斤，瘦體組織增加 2.2 公斤；轉為 trevogrumab 者，脂肪增加 1.9 公斤，瘦體組織增加 3.6 公斤。兩組體重都回升，第 52 週的體重差是 1.0 個百分點，信賴區間跨過 0；體重的分析是 74 與 76 人，圖上 DXA 公斤數的分析則是 42 與 50 人。也就是說，這個藥物改變了回升的組成，但沒有證實能防止體重回升。
 其他研究報告過回升體重中脂肪的比例：BELIEVE 的 semaglutide 單方組在停藥 24 週時約 75%，韓國一個未發表的世代在停藥兩個月時是 82.8%。這些研究的先前療程、接續治療與追蹤期都不同，不能合併成單一的「回升體重有幾成是脂肪」。
-最後一點：DXA 的瘦體組織包含體液與器官，並不等於肌肉量，更不等於肌力。對年長或有肌少症風險的病人，除了體重，應直接記錄握力、起立與步行能力。""")
+最後一點：DXA 的瘦體組織包含體液與器官，並不等於肌肉量，更不等於肌力。對年長或有肌少症風險的病人，除了體重，應直接記錄握力、起立與步行能力。
+接下來的七張，專門討論 tirzepatide 降量或停藥之後，肌肉會不會回來。""")
     ev_tag(s, 'mix', '第 2 期試驗與會議報告')
     s.text(MX, TOP - 2, 600, 22, 'COURAGE：停用 semaglutide 後第 26→52 週的 DXA 變化（kg）', size=13.5, color='slate', bold=True)
-    s.chart(MX, 152, 600, 212, ['轉為安慰劑（42 人）', '轉為 trevogrumab（50 人）'],
+    s.chart(MX, 152, 600, 360, ['轉為安慰劑（42 人）', '轉為 trevogrumab（50 人）'],
             [dict(name='脂肪量', values=[2.4, 1.9], color='amber'),
              dict(name='瘦體組織', values=[2.2, 3.6], color='teal')],
             fmt='+{:.1f} kg', numfmt='+0.0" kg"', vmin=0, vmax=4.6, legend=True,
             alt='轉為安慰劑：脂肪 +2.4 kg、瘦體組織 +2.2 kg；轉為 trevogrumab：脂肪 +1.9 kg、瘦體組織 +3.6 kg')
-    s.text(MX, 372, 600, 22, 'SURMOUNT-MAINTAIN DXA 次研究：第 112 週相對治療前', size=12.5, color='slate', bold=True)
-    s.table(MX, 396, [150, 150, 150, 150], ['', '續用 MTD\n47 人', '降為 5 mg\n39 人', '安慰劑\n18 人'],
-            [['體重', '−24.1%', '−19.6%', '−11.6%'],
-             ['脂肪量', '**−37.3%**', '**−30.0%**', '**−17.3%**'],
-             ['內臟脂肪', '−45.0%', '−33.5%', '−13.8%']],
-            head_h=44, row_h=31, size=13.5, head_size=13, **ARM_HEAD)
-    s.text(MX, 550, 600, 40, '共 104 人；內臟脂肪第 112 週為 35｜34｜12 人。脂肪量對安慰劑的 ETD：MTD −20.0（95% CI −27.9, −12.1）、5 mg −12.6（−21.1, −4.2）百分點',
-           size=11.5, color='slate', valign='m')
+    s.text(MX, 520, 600, 60, 'DXA 分析 42｜50 人；體重分析 74｜76 人。治療序列在第 0 週分派，第 26 週停用 semaglutide 時沒有重新隨機。',
+           size=12.5, color='slate', valign='m')
     card_stack(s, 690, TOP, 534, 452, [
         ('COURAGE：兩組體重均回升',
          '脂肪：+2.4 kg（95% CI 1.2–3.6）vs +1.9 kg（0.8–3.0）。瘦體組織：+2.2 kg（1.5–2.9）vs +3.6 kg（2.9–4.2）。第 52 週體重差 +1.0 百分點（−0.8 至 2.9；74｜76 人）：改變組成，未證實可防止回升。'),
@@ -1648,6 +2628,9 @@ Bunck 等人把 69 位使用 metformin 的第 2 型糖尿病病人，隨機分�
     ], head_size=16, body_size=13.5, pad=16)
     band(s, '年長或具肌少症風險者：除體重外，應記錄肌力與身體功能。')
     D.append(s)
+
+    # ───────────────────────── 肌肉專題（7 張） ─────────────────────────
+    D.extend(muscle_slides())
 
     # ───────────────────────── 過度減重與攝食不足 ─────────────────────────
     s = Slide(kicker=SEC4, title='過度減重與攝食不足：另一個調整劑量的時機', mins=1.0, section=SEC4,
@@ -2078,22 +3061,26 @@ DiOGenes 不含藥物，比較飲食組成。773 人隨機、548 人完成，高
               notes="""
 本簡報直接引用的原文圖表，均來自開放取用且授權允許再利用的文章，裁切後未作修改，並在每張圖下方標示出處與授權。
 JAMA、Lancet、NEJM、Cell Metabolism 等保留所有權利的文章，不直接引用原圖，而是依論文報告的數值重繪，並在圖上註明。
-其中標示 CC BY-NC-ND 的三篇，只能用於非商業用途，而且不能改作；若演講屬於商業活動，請改用重繪的版本或另行取得授權。""")
-    s.table(MX, TOP, [236, 496, 168, 268], ['投影片', '出處', '授權', '使用的圖'],
+其中標示 CC BY-NC-ND 的四篇，只能用於非商業用途，而且不能改作；若演講屬於商業活動，請改用重繪的版本或另行取得授權。
+ObesityWeek 的會議投影片由原作者保留權利，所以 SURMOUNT-MAINTAIN 的 DXA 與食慾量表都是依原圖標示的數值重繪。""")
+    s.table(MX, TOP, [196, 532, 184, 256], ['投影片', '出處', '授權', '使用的圖'],
             [['STEP 1 延伸', 'Wilding JPH, et al. Diabetes Obes Metab 2022;24:1553–64', 'CC BY', 'Figure 1A、Figure 2'],
              ['SURMOUNT-4 事後分析', 'Horn DB, et al. JAMA Intern Med 2026;186:157–67', 'CC BY-NC-ND 4.0', 'Figure 1A、2A、3A'],
              ['STEP 5', 'Garvey WT, et al. Nat Med 2022;28:2083–91', 'CC BY 4.0', 'Figure 2'],
-             ['ATTAIN-MAINTAIN', 'Aronne LJ, et al. Nat Med 2026. doi:10.1038/s41591-026-04386-7', 'CC BY 4.0', 'Fig. 1、2a、3a；ED Fig. 1'],
+             ['ATTAIN-MAINTAIN', 'Aronne LJ, et al. Nat Med 2026（s41591-026-04386-7）', 'CC BY 4.0', 'Fig. 1、2a、3a；ED Fig. 1'],
              ['SURPASS-1 停藥追蹤', 'Rosenstock J, et al. Diabetes Obes Metab 2024;26:396–9', 'CC BY-NC-ND 4.0', 'Figure 1'],
              ['DiRECT 五年延伸', 'Lean MEJ, et al. Lancet Diabetes Endocrinol 2024;12:233–46', 'CC BY 4.0', 'Figure 2'],
              ['GLP-1 RA 中斷與事件', 'Ceriello A, et al. Lancet Reg Health Eur 2026;101881', 'CC BY 4.0', 'Figure 2'],
-             ['S-LiTE 停治後追蹤', 'Jensen SBK, et al. eClinicalMedicine 2024;69:102475', 'CC BY-NC-ND 4.0', 'Figure 1（節錄）、Figure 3A–B']],
-            head_h=34, row_h=40, size=12.5, head_size=13, align=['l', 'l', 'c', 'l'])
-    s.rect(MX, 540, CW, 92, fill='amberT', r=12)
-    s.text(MX + 24, 540, CW - 48, 92, [
-        P('**依報告數值重繪（原文保留所有權利）**：SURMOUNT-4（JAMA 2024）、SURMOUNT-MAINTAIN（Lancet 2026）、COURAGE（Lancet 2026）、Look AHEAD（Diabetes Care 2016）、STEP 4、STEP 1、SELECT、SURMOUNT-1。', after=4),
-        P('重繪的圖只呈現論文內文或表格報告的時間點與估計值，未描繪中間時間點。', color='slate')],
-        size=13.5, valign='m')
+             ['S-LiTE 停治後追蹤', 'Jensen SBK, et al. eClinicalMedicine 2024;69:102475', 'CC BY-NC-ND 4.0', 'Figure 1（節錄）、Figure 3A–B'],
+             ['MAINTAIN 設計論文', 'Horn DB, et al. Obesity 2025. doi:10.1002/oby.70014', 'CC BY', 'Figure 1'],
+             ['EMBRAZE', 'Pratley RE, et al. Nat Med 2026;32:2673–8', 'CC BY 4.0', 'Fig. 2b（節錄 b 分圖）'],
+             ['T-REx', 'Green DJ, et al. Nat Med 2026（s41591-026-04752-5）', 'CC BY-NC-ND 4.0', 'Fig. 3（全圖）']],
+            head_h=32, row_h=33, size=12.5, head_size=13, align=['l', 'l', 'c', 'l'])
+    s.rect(MX, 536, CW, 100, fill='amberT', r=12)
+    s.text(MX + 24, 536, CW - 48, 100, [
+        P('**依報告數值重繪（原文保留所有權利）**：SURMOUNT-4（JAMA 2024）、SURMOUNT-MAINTAIN（Lancet 2026；ObesityWeek 2026 的 DXA 與食慾量表報告）、COURAGE（Lancet 2026）、Look AHEAD（Diabetes Care 2016）、STEP 4、STEP 1、SELECT、SURMOUNT-1。', after=4),
+        P('重繪的圖只呈現論文內文、表格或原圖已標示數值的時間點與估計值，未描繪中間時間點。', color='slate')],
+        size=13, valign='m')
     D.append(s)
 
     # ───────────────────────── 參考文獻 ─────────────────────────
@@ -2103,6 +3090,7 @@ JAMA、Lancet、NEJM、Cell Metabolism 等保留所有權利的文章，不直�
         'Horn DB, et al. SURMOUNT-4 撤藥後心代謝指標（事後分析）. JAMA Intern Med 2026;186:157–67. PMC12645400',
         'Carmichael C, et al. SURMOUNT-4 離組訪談. Patient 2025;18:225–36. PMC11985590',
         'Horn DB, et al. SURMOUNT-MAINTAIN. Lancet 2026. doi:10.1016/S0140-6736(26)00656-2',
+        'Horn DB, et al. SURMOUNT-MAINTAIN 試驗設計. Obesity 2025. doi:10.1002/oby.70014',
         'Aronne LJ, et al. ATTAIN-MAINTAIN. Nat Med 2026. doi:10.1038/s41591-026-04386-7',
         'Wilding JPH, et al. STEP 1. N Engl J Med 2021;384:989–1002. doi:10.1056/NEJMoa2032183',
         'Wilding JPH, et al. STEP 1 延伸追蹤. Diabetes Obes Metab 2022;24:1553–64. PMC9542252',
@@ -2124,6 +3112,11 @@ JAMA、Lancet、NEJM、Cell Metabolism 等保留所有權利的文章，不直�
         'Ravussin E, et al. Tirzepatide 與能量代謝. Cell Metab 2025;37:1060–74. doi:10.1016/j.cmet.2025.03.011',
         'Mosenzon O, et al. COURAGE. Lancet 2026. doi:10.1016/S0140-6736(26)01953-7',
         'BELIEVE. Nat Med 2026. doi:10.1038/s41591-026-04204-0；撤藥期：EASD 2026 口頭報告 112',
+        'Pratley RE, et al. EMBRAZE（apitegromab＋tirzepatide）. Nat Med 2026;32:2673–8. doi:10.1038/s41591-026-04440-4',
+        'Green DJ, et al. T-REx（tirzepatide＋阻力訓練）. Nat Med 2026. doi:10.1038/s41591-026-04752-5',
+        'Look M, et al. SURMOUNT-1 DXA 次研究. Diabetes Obes Metab 2025;27:2720–9. doi:10.1111/dom.16275',
+        'Wong M, et al. 降低 GLP-1 藥物施打頻率的回溯病例系列. Obesity 2026;34(Suppl 1):112–20. doi:10.1002/oby.70137',
+        'Cruz-Jentoft AJ, et al. EWGSOP2 肌少症共識. Age Ageing 2019;48:16–31. doi:10.1093/ageing/afy169',
         'Ceriello A, et al. Lancet Reg Health Eur 2026;101881. doi:10.1016/j.lanepe.2026.101881',
         'Bunck MC, et al. Exenatide 與 β 細胞功能（1 年）. Diabetes Care 2009;32:762–8. doi:10.2337/dc08-1797',
         'Bunck MC, et al. Exenatide 與 β 細胞功能（3 年）. Diabetes Care 2011;34:2041–7. doi:10.2337/dc11-0291',

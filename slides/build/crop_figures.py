@@ -1,6 +1,6 @@
 """從本機的原文 PDF 裁出簡報要用的圖表，存到 slides/build/figures/。
 
-用法：python3 slides/build/crop_figures.py
+用法：python3 slides/build/crop_figures.py [檔名 …]（不給檔名則全部重裁）
 需要：PyMuPDF（fitz）、Pillow；以及 repo 根目錄下的 原始PDF/（不在版本控制內）。
 
 只裁「授權允許再利用」的文章（CC BY、CC BY-NC、CC BY-NC-ND），而且只裁圖本身、不改動內容；
@@ -34,6 +34,9 @@ JOBS = {
     'slite-fig3ab': ('S-LiTE-exercise-followup.pdf', 7, (40, 124, 482, 290)),
     'surpass1-fig1': (SP1, 2, (35, 38, 541, 441)),
     'ceriello-fig2': ('Ceriello-Italy.pdf', 6, (119, 566, 555, 691)),
+    'maintain-design-fig1': ('MAINTAIN-design.pdf', 3, (92, 146, 512, 337)),
+    'embraze-fig2b': ('EMBRAZE.pdf', 4, (112, 264, 496, 537)),
+    'trex-fig3': ('Green-tirzepatide-resistance.pdf', 6, (104, 48, 496, 316)),
 }
 
 # JAMA Intern Med 事後分析（CC BY-NC-ND）：PMC 提供的原圖檔，各取第一個分圖
@@ -47,12 +50,17 @@ IMG_JOBS = {
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    only = set(sys.argv[1:])     # 可指定檔名（不含 .png），只重裁這幾張
     for name, (src, box) in IMG_JOBS.items():
+        if only and name not in only:
+            continue
         im = Image.open(os.path.join(LOCAL, src)).convert('RGB').crop(box)
         path = os.path.join(OUT, name + '.png')
         im.quantize(colors=200, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, optimize=True)
         print(f'{name}.png  {im.width}x{im.height}  {os.path.getsize(path) // 1024} KB')
     for name, (pdf, pno, box) in JOBS.items():
+        if only and name not in only:
+            continue
         page = fitz.open(os.path.join(SRC, pdf))[pno - 1]
         pix = page.get_pixmap(matrix=fitz.Matrix(ZOOM, ZOOM), clip=fitz.Rect(*box), alpha=False)
         im = Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
