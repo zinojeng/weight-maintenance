@@ -350,7 +350,9 @@ body.notes #notes{display:block}
 .fz button:hover,.fz button:focus-visible{background:rgba(255,255,255,.22);outline:none}
 .fz button.onb{background:#5CCFC0;color:#06262b}
 .fz button:disabled{opacity:.35;cursor:default}
-.fz output{min-width:2.2em;text-align:center;font-variant-numeric:tabular-nums;color:#e8f1f2}
+.fz select{font:inherit;font-size:14px;color:#e8f1f2;background:rgba(255,255,255,.1);border:0;border-radius:8px;padding:4px 6px;cursor:pointer;font-variant-numeric:tabular-nums}
+.fz select:hover,.fz select:focus-visible{background:rgba(255,255,255,.22);outline:none}
+.fz select option{color:#10262b;background:#fff}
 #notes-tools{position:fixed;right:18px;bottom:calc(var(--nh,34vh) - 40px);z-index:16;display:none;
  background:#0c2a31;padding:2px 0 2px 12px}
 body.notes #notes-tools{display:flex}
@@ -384,6 +386,8 @@ body.presenter #pv{position:fixed;left:0;top:0;right:0;bottom:0;display:grid;gri
 #pv .top button:hover,#pv .top button:focus-visible{background:rgba(255,255,255,.22);outline:none}
 #pv .top button.onb{background:#5CCFC0;color:#06262b}
 #pv .top .fz button{font-size:14px;padding:5px 10px}
+#pv .top .fz button:not(.onb){color:#e8f1f2}      /* 不沿用「字級」標籤的灰色，否則看起來像停用 */
+#pv .top .fz select{padding:5px 6px}
 #pv .top .gap{flex:1}
 #pv .frame{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#fff}
 #pv .frame .mini{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
@@ -576,7 +580,7 @@ function tools(){         // 把字級、高度、補充段落與講者視窗版
   const root = document.documentElement.style;
   root.setProperty('--ns', fs + 'px'); root.setProperty('--nh', nh + 'vh');
   document.body.classList.toggle('noextra', !extra);
-  document.querySelectorAll('.fz output').forEach(o=>{ o.textContent = fs; });
+  document.querySelectorAll('select[data-fz]').forEach(o=>{ o.value = fs; });
   document.querySelectorAll('[data-act="extra"]').forEach(b=>{ b.classList.toggle('onb', extra); b.setAttribute('aria-pressed', extra ? 'true' : 'false'); });
   document.querySelectorAll('[data-act="smaller"]').forEach(b=>{ b.disabled = fs === SIZES[0]; });
   document.querySelectorAll('[data-act="larger"]').forEach(b=>{ b.disabled = fs === SIZES[SIZES.length-1]; });
@@ -593,6 +597,23 @@ function setSize(d){
   const i = SIZES.indexOf(fs) + d;
   if(i < 0 || i >= SIZES.length) return;
   fs = SIZES[i]; store.set(FS_KEY, fs); tools();
+}
+function pickSize(v){      // 由選單直接選一個字級
+  v = parseInt(v, 10);
+  if(!SIZES.includes(v)) return;
+  fs = v; store.set(FS_KEY, fs); tools();
+}
+function keyOf(e){         // 中文輸入法或全形模式下 e.key 不是英文字母與半形符號，改看實體按鍵
+  const k = e.key || '', c = e.code || '';
+  if(k === '＋') return '+';
+  if(k === '－' || k === '−') return '-';
+  if(k.length === 1 && k.charCodeAt(0) < 128) return k;
+  if(k.length > 1 && k !== 'Process' && k !== 'Unidentified' && k !== 'Dead') return k;    // ArrowRight、Escape 等
+  if(/^Key[A-Z]$/.test(c)) return c.slice(3).toLowerCase();
+  if(c === 'Minus' || c === 'NumpadSubtract') return '-';
+  if(c === 'Equal' || c === 'NumpadAdd') return '+';
+  if(c === 'Space') return ' ';
+  return k;
 }
 function cycleHeight(){ nh = HEIGHTS[(HEIGHTS.indexOf(nh) + 1) % HEIGHTS.length]; store.set('wm-notes-h', nh); tools(); fit(); }
 function toggleExtra(){ extra = !extra; store.set('wm-notes-extra', extra ? '1' : '0'); tools(); }
@@ -816,7 +837,8 @@ addEventListener('message', e=>{
 document.addEventListener('fullscreenchange', ()=>{ if(!presenter){ tools(); post(); } });
 addEventListener('keydown', e=>{
   if(e.metaKey || e.ctrlKey || e.altKey) return;
-  const k = e.key;
+  if(e.target && e.target.tagName === 'SELECT') return;      // 字級選單開著時，方向鍵留給選單
+  const k = keyOf(e);
   if(document.body.classList.contains('grid') && k !== 'g' && k !== 'G' && k !== 'Escape') return;
   if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'||k==='ArrowDown'){ e.preventDefault(); nav(1); }
   else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'||k==='ArrowUp'){ e.preventDefault(); nav(-1); }
@@ -831,8 +853,10 @@ addEventListener('keydown', e=>{
   else if(k==='f'||k==='F') fullscreen();
   else if(k==='p'||k==='P'){ if(presenter) askFs(); else project(); }
   else if(k==='l'||k==='L'){ if(presenter) toggleLayout(); }
-  else if(k==='-'||k==='_'){ if(presenter || document.body.classList.contains('notes')) setSize(-1); }
-  else if(k==='='||k==='+'){ if(presenter || document.body.classList.contains('notes')) setSize(1); }
+  else if(k==='-'||k==='_'||k==='='||k==='+'){
+    if(presenter || document.body.classList.contains('notes')) setSize(k==='-'||k==='_' ? -1 : 1);
+    else tip('講稿字級：先按 N 打開講稿區，再按 −／＋，或用講稿區右上角的選單。', 4200);
+  }
   else if(k==='Escape'){ if(zoomEl) unzoom(); else document.body.classList.remove('grid'); }
 });
 addEventListener('resize', ()=>{ fit(); if(presenter) minis(); if(document.body.classList.contains('grid')) sizeGrid(); });
@@ -840,6 +864,11 @@ addEventListener('beforeprint', ()=>{ unzoom(true); cancelCounts(); });
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) cancelCounts(); });
 const ACT = {smaller: ()=>setSize(-1), larger: ()=>setSize(1), extra: toggleExtra, height: cycleHeight};
 document.querySelectorAll('[data-act]').forEach(b=>{ b.onclick = e=>{ e.stopPropagation(); ACT[b.dataset.act](); }; });
+document.querySelectorAll('select[data-fz]').forEach(s=>{
+  s.innerHTML = SIZES.map(v=>`<option value="${v}">${v} px</option>`).join('');
+  s.onclick = e=>e.stopPropagation();
+  s.onchange = ()=>{ pickSize(s.value); s.blur(); };      // 選完把焦點還給投影片，方向鍵才會換頁
+});
 if(!presenter){
   document.getElementById('viewport').addEventListener('click', e=>{
     if(zoomEl){ unzoom(); return; }
@@ -901,7 +930,7 @@ def build_html(deck, path, title, subtitle):
 {body}
 </div></div>
 <div id="notes" aria-live="polite"></div>
-<div id="notes-tools" class="fz"><span>字級</span><button data-act="smaller" aria-label="縮小講稿字級" title="縮小（−）">A−</button><output>20</output><button data-act="larger" aria-label="放大講稿字級" title="放大（＋）">A＋</button><button data-act="extra" aria-pressed="true" title="顯示或隱藏「深入說明」與「我的見解」">補充</button><button data-act="height" title="講稿區高度：三段切換">高度</button></div>
+<div id="notes-tools" class="fz"><span>字級</span><button data-act="smaller" aria-label="縮小講稿字級" title="縮小（−）">A−</button><select data-fz aria-label="講稿字級" title="直接選字級"></select><button data-act="larger" aria-label="放大講稿字級" title="放大（＋）">A＋</button><button data-act="extra" aria-pressed="true" title="顯示或隱藏「深入說明」與「我的見解」">補充</button><button data-act="height" title="講稿區高度：三段切換">高度</button></div>
 <div id="tip" role="status"></div>
 <div id="grid"></div>
 <div id="hud">
@@ -917,7 +946,7 @@ def build_html(deck, path, title, subtitle):
 <div id="pv">
  <div class="top"><b id="pv-clock">00:00</b><button id="pv-reset">計時歸零</button><span id="pv-cnt"></span>
   <span class="gap"></span>
-  <span class="fz"><span>字級</span><button data-act="smaller" aria-label="縮小講稿字級" title="縮小（−）">A−</button><output>24</output><button data-act="larger" aria-label="放大講稿字級" title="放大（＋）">A＋</button><button data-act="extra" aria-pressed="true" title="顯示或隱藏「深入說明」與「我的見解」">補充</button></span>
+  <span class="fz"><span>字級</span><button data-act="smaller" aria-label="縮小講稿字級" title="縮小（−）">A−</button><select data-fz aria-label="講稿字級" title="直接選字級"></select><button data-act="larger" aria-label="放大講稿字級" title="放大（＋）">A＋</button><button data-act="extra" aria-pressed="true" title="顯示或隱藏「深入說明」與「我的見解」">補充</button></span>
   <button id="pv-layout" title="切換版面：講稿優先或投影片優先（L）">版面</button><button id="pv-fs" title="讓投影片視窗進入或結束全螢幕（P）">投影片全螢幕</button>
   <button id="pv-prev">← 上一張</button><button id="pv-next-b">下一張 →</button></div>
  <div class="side cur"><div class="lab">目前</div><div class="frame" id="pv-cur"></div></div>

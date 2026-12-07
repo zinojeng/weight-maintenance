@@ -167,7 +167,7 @@ kbd{{font:inherit;font-weight:700;color:{c('deep')};background:#fff;border:1px s
 <li><kbd>B</kbd>逐步顯示：每按一次出現一段，再按 <kbd>B</kbd> 回到自動進場</li>
 <li><kbd>M</kbd>動態：完整、節制、關閉三段切換</li>
 <li><kbd>Z</kbd>或點一下原文圖：推近放大，再按一次拉回</li>
-<li><kbd>N</kbd>打開這一張的講稿；<kbd>−</kbd><kbd>＋</kbd>調整講稿字級</li>
+<li><kbd>N</kbd>打開這一張的講稿；<kbd>−</kbd><kbd>＋</kbd>或講稿區右上角的選單調整字級</li>
 <li><kbd>S</kbd>講者視窗：講稿、計時、下一張</li>
 <li><kbd>P</kbd>投影：投影片在另一個螢幕全螢幕，講者視窗留在面前</li>
 <li><kbd>G</kbd>全部投影片總覽</li>
@@ -179,7 +179,7 @@ kbd{{font:inherit;font-weight:700;color:{c('deep')};background:#fff;border:1px s
 <ol>
 <li>接上投影機或第二個螢幕，顯示設定選「延伸桌面」，不要選鏡像。</li>
 <li>用 Chrome 或 Edge 開啟簡報，按 <kbd>P</kbd>。第一次瀏覽器會詢問「視窗管理」權限，允許後再按一次 <kbd>P</kbd>：投影片在投影幕全螢幕，講者視窗開在自己的螢幕上。</li>
-<li>講者視窗有講稿、計時、目前與下一張；<kbd>−</kbd><kbd>＋</kbd>調字級，<kbd>L</kbd> 切換版面，方向鍵換頁，兩個視窗同步。</li>
+<li>講者視窗有講稿、計時、目前與下一張；<kbd>−</kbd><kbd>＋</kbd>或選單調字級，<kbd>L</kbd> 切換版面，方向鍵換頁，兩個視窗同步。</li>
 </ol>
 <p>Safari、Firefox 或只偵測到一個螢幕時，<kbd>P</kbd> 會改成只開講者視窗：把投影片視窗拖到投影幕，按 <kbd>F</kbd> 全螢幕即可，效果相同。</p>
 </div>
@@ -210,29 +210,42 @@ var $ = function(id){ return document.getElementById(id); };
 function apply(){
   var root = document.documentElement.style;
   root.setProperty('--fs', fs + 'px'); root.setProperty('--pfs', (fs / DEF * 11.5).toFixed(1) + 'pt');
-  $('fz-v').textContent = fs;
+  $('fz-v').value = fs;
   $('fz-s').disabled = fs === SIZES[0]; $('fz-l').disabled = fs === SIZES[SIZES.length - 1];
   document.body.classList.toggle('noextra', !extra);
   $('fz-x').setAttribute('aria-pressed', extra ? 'true' : 'false');
 }
-function step(d){
-  var i = SIZES.indexOf(fs) + d; if(i < 0 || i >= SIZES.length) return;
-  // 以畫面最上方的那一張為準，改字級後捲回原處
-  var arts = document.querySelectorAll('article'), top = null, off = 0, barH = $('bar').offsetHeight;
-  for(var k = 0; k < arts.length; k++){
-    var r = arts[k].getBoundingClientRect();
-    if(r.bottom > barH + 4){ top = arts[k]; off = r.top; break; }
+function step(d){ var i = SIZES.indexOf(fs) + d; if(i >= 0 && i < SIZES.length) pick(SIZES[i]); }
+function pick(v){
+  v = parseInt(v, 10); if(SIZES.indexOf(v) < 0 || v === fs) return;
+  // 以工具列下方第一個看得到的段落為準，改字級後讓它留在原處；
+  // 段落已經捲過一部分時，保留的是讀到的比例，不是段落的頂端
+  var els = document.querySelectorAll('main h2, main h3, main h4, main p'), a = null, off = 0, frac = -1, barH = $('bar').offsetHeight;
+  for(var k = 0; k < els.length; k++){
+    var r = els[k].getBoundingClientRect();
+    if(r.height && r.bottom > barH + 1){ a = els[k]; off = r.top; if(r.top < barH) frac = (barH - r.top) / r.height; break; }
   }
-  fs = SIZES[i]; set('wm-page-size', fs); apply();
-  if(top && scrollY > 0) scrollBy(0, top.getBoundingClientRect().top - off);
+  fs = v; set('wm-page-size', fs); apply();
+  if(a && scrollY > 0){
+    var r2 = a.getBoundingClientRect();
+    scrollBy(0, frac < 0 ? r2.top - off : r2.top + frac * r2.height - barH);
+  }
 }
 $('fz-s').onclick = function(){ step(-1); };
 $('fz-l').onclick = function(){ step(1); };
+$('fz-v').innerHTML = SIZES.map(function(v){ return '<option value="' + v + '">' + v + ' px</option>'; }).join('');
+$('fz-v').onchange = function(){ pick(this.value); this.blur(); };
 $('fz-x').onclick = function(){ extra = !extra; set('wm-page-extra', extra ? '1' : '0'); apply(); };
 $('fz-p').onclick = function(){ print(); };
 addEventListener('keydown', function(e){
   if(e.metaKey || e.ctrlKey || e.altKey) return;
-  if(e.key === '-' || e.key === '_') step(-1); else if(e.key === '=' || e.key === '+') step(1);
+  if(e.target && e.target.tagName === 'SELECT') return;
+  // 中文輸入法或全形模式下 e.key 不是半形符號，改看實體按鍵
+  var k = e.key || '', c = e.code || '';
+  var ascii = k.length === 1 && k.charCodeAt(0) < 128;
+  var minus = k === '-' || k === '_' || k === '－' || k === '−' || (!ascii && (c === 'Minus' || c === 'NumpadSubtract'));
+  var plus = k === '=' || k === '+' || k === '＋' || (!ascii && (c === 'Equal' || c === 'NumpadAdd'));
+  if(minus) step(-1); else if(plus) step(1);
 });
 $('bar').hidden = false; apply();
 })();
@@ -293,7 +306,9 @@ body.noextra .x{{display:none}}
 .bar button:focus-visible{{outline:3px solid {c('amberL')};outline-offset:2px}}
 .bar button:disabled{{opacity:.4;cursor:default}}
 .bar button[aria-pressed="true"]{{background:{c('teal')};border-color:{c('teal')};color:#fff}}
-.bar output{{min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums;color:{c('ink')}}}
+.bar select{{font:inherit;color:{c('ink')};background:{c('mist')};border:1px solid {c('line')};border-radius:8px;padding:4px 8px;cursor:pointer;font-variant-numeric:tabular-nums}}
+.bar select:hover{{border-color:{c('teal')}}}
+.bar select:focus-visible{{outline:3px solid {c('amberL')};outline-offset:2px}}
 .bar .gap{{flex:1}}
 @media print{{
  .hero{{background:none;color:{c('ink')}}} .actions,.bar{{display:none}} .sub{{color:{c('slate')}}}
@@ -308,7 +323,7 @@ body.noextra .x{{display:none}}
 <div class="actions"><a class="btn primary" href="{DECK_FILE}">開始簡報</a><a class="btn" href="index.html">回首頁</a></div>
 </div></header>
 <div class="bar" id="bar" hidden><div class="wrap">
-<span>字級</span><button id="fz-s" aria-label="縮小字級">A−</button><output id="fz-v">17</output><button id="fz-l" aria-label="放大字級">A＋</button>
+<span>字級</span><button id="fz-s" aria-label="縮小字級">A−</button><select id="fz-v" aria-label="字級" title="直接選字級"></select><button id="fz-l" aria-label="放大字級">A＋</button>
 <button id="fz-x" aria-pressed="true" title="顯示或隱藏「深入說明」與「我的見解」"{'' if n_more else ' hidden'}>補充段落</button>
 <span class="gap"></span><button id="fz-p" title="依目前的字級列印或另存 PDF">列印</button>
 </div></div>
